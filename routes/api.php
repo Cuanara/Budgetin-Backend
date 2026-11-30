@@ -32,11 +32,6 @@ Route::middleware('auth:api')->group(function () {
     // Transactions
     Route::apiResource('transactions', TransactionController::class);
 
-    Route::get('budgets', [BudgetController::class, 'index']);
-    Route::post('budgets/allocations', [BudgetController::class, 'storeAllocation']);
-    Route::delete('budgets/allocations/{id}', [BudgetController::class, 'destroyAllocation']);
-    Route::get('budgets/rollover/check', [BudgetController::class, 'checkRollover']);
-    Route::post('budgets/rollover', [BudgetController::class, 'processRollover']);
 
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
