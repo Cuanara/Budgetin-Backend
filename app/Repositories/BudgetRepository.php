@@ -66,6 +66,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
         foreach ($budget->allocations as $allocation) {
             $spent = 0;
+
             if ($allocation->category_id) {
                 $spent = (float) Transaction::where('user_id', $userId)
                     ->where('type', 'expense')
@@ -74,8 +75,10 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                     ->whereMonth('transaction_date', $month)
                     ->sum('amount');
             }
+
             $allocation->spent_amount = $spent;
-            $allocation->allocated_amount = ((float) $allocation->percentage / 100) * $mainWalletBalance;
+            $allocation->allocated_amount =
+                ((float) $allocation->percentage / 100) * $mainWalletBalance;
         }
 
         return $budget;
@@ -84,8 +87,13 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
     public function addAllocation(string $userId, array $data): BudgetAllocation
     {
         return DB::transaction(function () use ($userId, $data) {
-            $month = isset($data['month']) ? (int) $data['month'] : (int) now()->format('n');
-            $year = isset($data['year']) ? (int) $data['year'] : (int) now()->format('Y');
+            $month = isset($data['month'])
+                ? (int) $data['month']
+                : (int) now()->format('n');
+
+            $year = isset($data['year'])
+                ? (int) $data['year']
+                : (int) now()->format('Y');
 
             $budget = $this->getOrCreateBudget($userId, $month, $year);
 
@@ -121,21 +129,46 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                 }
             }
 
+            // Hitung total persentase yang sudah dialokasikan.
             $currentTotal = (float) BudgetAllocation::where('budget_id', $budget->id)
                 ->sum('percentage');
 
             $newPercentage = (float) $data['percentage'];
 
-            $sourceAllocation = null;
+            // Pastikan total alokasi sebelumnya tidak melebihi 100%.
+            if ($currentTotal > 100) {
+                throw new BudgetException(
+                    'Total alokasi budget sudah melebihi 100%.',
+                    422
+                );
+            }
 
-            if ($currentTotal > 0) {
+            // Hitung persentase yang belum dialokasikan.
+            $availablePercentage = max(0, 100 - $currentTotal);
+
+            // Gunakan jatah yang belum dialokasikan terlebih dahulu.
+            $remainingPercentage = max(
+                0,
+                $newPercentage - $availablePercentage
+            );
+
+            // Kategori sumber hanya diperlukan jika jatah kosong tidak mencukupi.
+            if ($remainingPercentage > 0) {
+                $sourceAllocation = null;
+
                 if (! empty($data['source_allocation_id'])) {
-                    $sourceAllocation = BudgetAllocation::where('id', $data['source_allocation_id'])
+                    $sourceAllocation = BudgetAllocation::where(
+                        'id',
+                        $data['source_allocation_id']
+                    )
                         ->where('budget_id', $budget->id)
                         ->lockForUpdate()
                         ->first();
                 } elseif (! empty($data['source_category_id'])) {
-                    $sourceAllocation = BudgetAllocation::where('category_id', $data['source_category_id'])
+                    $sourceAllocation = BudgetAllocation::where(
+                        'category_id',
+                        $data['source_category_id']
+                    )
                         ->where('budget_id', $budget->id)
                         ->lockForUpdate()
                         ->first();
@@ -143,28 +176,32 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
                 if (! $sourceAllocation) {
                     throw new BudgetException(
-                        'Silakan pilih kategori sumber untuk dikurangi jatahnya.',
+                        'Jatah budget yang belum dialokasikan tidak mencukupi. Silakan pilih kategori sumber.',
                         422
                     );
                 }
 
-                if ($sourceAllocation->percentage < $newPercentage) {
+                if ((float) $sourceAllocation->percentage < $remainingPercentage) {
                     throw new BudgetException(
-                        'Jatah kategori sumber tidak mencukupi untuk dipotong '.$newPercentage.'%.',
+                        'Jatah kategori sumber tidak mencukupi untuk dipotong '.$remainingPercentage.'%.',
                         422
                     );
                 }
 
+                // Kurangi kategori sumber hanya sebesar kekurangannya.
                 $sourceAllocation->percentage =
-                    (float) $sourceAllocation->percentage - $newPercentage;
+                    (float) $sourceAllocation->percentage - $remainingPercentage;
 
                 $sourceAllocation->allocated_amount =
-                    ((float) $sourceAllocation->percentage / 100) * (float) $budget->total_income;
+                    ((float) $sourceAllocation->percentage / 100)
+                    * (float) $budget->total_income;
 
                 $sourceAllocation->save();
             }
 
-            $allocatedAmount = ($newPercentage / 100) * (float) $budget->total_income;
+            // Hitung nominal alokasi baru.
+            $allocatedAmount =
+                ($newPercentage / 100) * (float) $budget->total_income;
 
             return BudgetAllocation::create([
                 'budget_id' => $budget->id,
@@ -185,7 +222,10 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             ->first();
 
         if (! $allocation) {
-            throw new BudgetException('Data alokasi budget tidak ditemukan.', 404);
+            throw new BudgetException(
+                'Data alokasi budget tidak ditemukan.',
+                404
+            );
         }
 
         return (bool) $allocation->delete();
@@ -195,34 +235,41 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
      * Check if the total allocation percentage for the given month/year exceeds 100%.
      * Returns true if within limit (<=100), false otherwise.
      */
-    public function checkRollover(string $userId, ?int $month = null, ?int $year = null): bool
-    {
+    public function checkRollover(
+        string $userId,
+        ?int $month = null,
+        ?int $year = null
+    ): bool {
         $month = $month ?: (int) now()->format('n');
         $year = $year ?: (int) now()->format('Y');
 
         $budget = $this->getOrCreateBudget($userId, $month, $year);
-        $total = (float) BudgetAllocation::where('budget_id', $budget->id)->sum('percentage');
+
+        $total = (float) BudgetAllocation::where('budget_id', $budget->id)
+            ->sum('percentage');
 
         return $total <= 100;
     }
 
     /**
-     * Process rollover – for now simply ensure allocations are recalculated based on current total income.
-     * Returns the refreshed Budget model.
+     * Process rollover – ensure allocations are recalculated
+     * based on current total income.
      */
     public function processRollover(string $userId, array $data): Budget
     {
         $month = $data['month'] ?? (int) now()->format('n');
         $year = $data['year'] ?? (int) now()->format('Y');
+
         $budget = $this->getOrCreateBudget($userId, $month, $year);
 
-        // Re-calculate allocated_amount for each allocation based on current total_income
         foreach ($budget->allocations as $allocation) {
-            $allocation->allocated_amount = ((float) $allocation->percentage / 100) * (float) $budget->total_income;
+            $allocation->allocated_amount =
+                ((float) $allocation->percentage / 100)
+                * (float) $budget->total_income;
+
             $allocation->save();
         }
 
-        // Return fresh budget with allocations loaded
         return $this->getBudgetWithAllocations($userId, $month, $year);
     }
 }
