@@ -13,7 +13,14 @@ class EmailVerificationOtp extends Model
 {
     use HasUuids, Prunable, SoftDeletes;
 
-    protected $fillable = ['user_id', 'code', 'attempts', 'expires_at'];
+    protected $fillable = [
+        'user_id',
+        'code',
+        'attempts', 
+        'expires_at',
+        'type',
+        
+        ];
 
     protected $hidden = ['code'];
 

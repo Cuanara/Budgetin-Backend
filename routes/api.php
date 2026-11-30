@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Api\AuthController;
@@ -17,15 +16,21 @@ Route::post('register', [AuthController::class, 'register']);
 Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
 Route::post('resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:3,1');
 
+Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+
 Route::middleware('auth:api')->group(function () {
     Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:30,1');
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
 
-    Route::apiResource('users', UserController::class)->only(['destroy']);
+    // User Profile
+    Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
+    // Transactions
     Route::apiResource('transactions', TransactionController::class);
 
+    // Budgets
     Route::prefix('budgets')->group(function () {
         Route::get('/', [BudgetController::class, 'index']);
         Route::post('/allocations', [BudgetController::class, 'storeAllocation']);
@@ -34,12 +39,14 @@ Route::middleware('auth:api')->group(function () {
         Route::post('/rollover', [BudgetController::class, 'processRollover']);
     });
 
+    // Savings
     Route::prefix('savings-goals')->group(function () {
         Route::get('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'index']);
         Route::post('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store']);
     });
     Route::apiResource('savings-goals', SavingsGoalController::class);
 
+    // Notifications
     Route::prefix('notifications')->group(function () {
         Route::get('/unread-count', [NotificationController::class, 'unreadCount']);
         Route::patch('/{id}/read', [NotificationController::class, 'update']);
@@ -47,5 +54,6 @@ Route::middleware('auth:api')->group(function () {
     });
     Route::apiResource('notifications', NotificationController::class)->only(['index']);
 
+    // Settings
     Route::apiResource('settings', SettingController::class)->except('index');
 });
