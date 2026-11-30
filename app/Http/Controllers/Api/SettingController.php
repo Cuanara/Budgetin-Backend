@@ -61,6 +61,6 @@ class SettingController extends Controller
 
         $this->settingService->delete($setting);
 
-        return ResponseHelper::success(null, "Pengaturan berhasil dihapus");
+        return ResponseHelper::success(null, 'Pengaturan berhasil dihapus');
     }
 }
