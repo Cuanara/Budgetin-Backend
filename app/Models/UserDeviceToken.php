@@ -2,16 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UserDeviceToken extends Model
 {
-    public const PLATFORM_WEB = 'web';
-
-    public const PLATFORM_ANDROID = 'android';
-
-    public const PLATFORM_IOS = 'ios';
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
         'user_id',

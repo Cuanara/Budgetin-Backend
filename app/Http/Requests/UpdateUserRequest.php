@@ -35,7 +35,7 @@ class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
-            'occupation' => ['sometimes', 'nullable',' string', ' max:255'],
+            'occupation' => ['sometimes', 'nullable', ' string', ' max:255'],
             'phone_number' => ['sometimes', 'nullable', 'string', 'max:20'],
             'avatar' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
