@@ -25,6 +25,9 @@ Route::middleware('auth:api')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
 
     // User Profile
+    Route::prefix('users')->group(function () {
+        Route::post('/token-device', [UserController::class, 'addTokenDevice']);
+    });
     Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
     // Transactions

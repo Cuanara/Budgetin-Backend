@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -18,7 +17,7 @@ class PasswordResetOtpMail extends Mailable
         public string $name,
         public string $code,
         public int $expiresIn,
-    ){}
+    ) {}
 
     /**
      * Get the message envelope.

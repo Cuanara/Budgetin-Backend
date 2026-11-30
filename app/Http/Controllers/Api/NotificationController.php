@@ -71,11 +71,8 @@ class NotificationController extends Controller
     )]
     public function index(IndexNotificationRequest $request): JsonResponse
     {
-        $perPage = min((int) $request->validated('per_page', 10), 100);
-
-        $notifications = $request->user()
-            ->notifications()
-            ->paginate($perPage)
+        $notifications = $this->notificationService
+            ->getUserNotifications($request->user(), (int) $request->validated('per_page', 10))
             ->through(fn ($n) => (new NotificationResource($n))->resolve());
 
         return ResponseHelper::success($notifications, 'Notifikasi berhasil diambil');
@@ -116,13 +113,11 @@ class NotificationController extends Controller
     )]
     public function update(Request $request, string $id): JsonResponse
     {
-        $notification = $request->user()->notifications()->find($id);
+        $notification = $this->notificationService->markAsRead($request->user(), $id);
 
         if ($notification === null) {
             return ResponseHelper::error('Notifikasi tidak ada', 404);
         }
-
-        $notification->markAsRead();
 
         return ResponseHelper::success(
             new NotificationResource($notification),
@@ -157,7 +152,7 @@ class NotificationController extends Controller
     )]
     public function unreadCount(Request $request): JsonResponse
     {
-        $count = $request->user()->unreadNotifications()->count();
+        $count = $this->notificationService->getUnreadCount($request->user());
 
         return ResponseHelper::success(['count' => $count], 'Jumlah notifikasi belum dibaca berhasil diambil');
     }
@@ -190,7 +185,7 @@ class NotificationController extends Controller
     )]
     public function markAllAsRead(Request $request): JsonResponse
     {
-        $updated = $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        $updated = $this->notificationService->markAllAsRead($request->user());
 
         return ResponseHelper::success(['updated' => $updated], 'Semua notifikasi ditandai sudah dibaca');
     }

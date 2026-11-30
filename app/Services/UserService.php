@@ -27,7 +27,8 @@ class UserService extends BaseService
     /**
      * Memperbarui profil pengguna.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
+     *
      * @throws AuthException
      */
     public function updateProfile(string $id, array $data): User

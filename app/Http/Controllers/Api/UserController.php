@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\AuthException;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\TokenDeviceRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Services\UserService;
@@ -38,10 +40,10 @@ class UserController extends Controller
             ]);
 
             return ResponseHelper::error(
-                $e instanceof \App\Exceptions\AuthException
+                $e instanceof AuthException
                     ? $e->getMessage()
                     : 'Terjadi kesalahan pada server',
-                $e instanceof \App\Exceptions\AuthException
+                $e instanceof AuthException
                     ? $e->getCode()
                     : 500
             );
@@ -118,6 +120,57 @@ class UserController extends Controller
             return ResponseHelper::success(null, 'Berhasil menghapus user');
         } catch (\Throwable $e) {
             Log::error('Error saat menghapus user: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+        }
+    }
+
+    #[OA\Post(
+        path: '/api/users/token-device',
+        summary: 'Menambahkan token device user',
+        description: 'Menyimpan token device (FCM) milik user yang sedang login.',
+        security: [['bearerAuth' => []]],
+        tags: ['User'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['token', 'platform'],
+                properties: [
+                    new OA\Property(property: 'token', type: 'string', maxLength: 512, example: 'fcm_token_abc123...'),
+                    new OA\Property(property: 'platform', type: 'string', enum: ['web', 'android', 'ios'], example: 'android'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Berhasil menambahkan token device',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string', example: 'Berhasil menambahkan token device'),
+                        new OA\Property(property: 'data', type: 'object', nullable: true, example: null),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
+                    ]
+                )),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
+        ]
+    )]
+    public function addTokenDevice(TokenDeviceRequest $request): JsonResponse
+    {
+        try {
+            $this->userService->create($request->validated());
+
+            return ResponseHelper::success(null, 'Berhasil menambahkan token device');
+        } catch (\Throwable $e) {
+            Log::error('Error saat memasukkan token device: '.$e->getMessage(), [
                 'exception' => $e,
             ]);
 
