@@ -47,7 +47,7 @@ class AuthService extends BaseService
      * Registrasi user baru lalu kirim OTP verifikasi ke email.
      * Gagal kirim email tidak membatalkan registrasi; user bisa minta kirim ulang.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function register(array $data): User
     {
@@ -108,8 +108,8 @@ class AuthService extends BaseService
      * Login dengan email + password.
      * Mengembalikan null jika email/password salah.
      *
-     * @param array{email: string, password: string} $credentials
-     * @param ClientMeta $meta
+     * @param  array{email: string, password: string}  $credentials
+     * @param  ClientMeta  $meta
      * @return TokenPair|null
      *
      * @throws AuthException Akun disuspend / email belum diverifikasi
@@ -129,7 +129,7 @@ class AuthService extends BaseService
      * Login dengan Google: verifikasi ID token ("credential") dari front end,
      * cari/buat user, lalu kembalikan pasangan token aplikasi.
      *
-     * @param ClientMeta $meta
+     * @param  ClientMeta  $meta
      * @return TokenPair
      *
      * @throws AuthException 401 token tidak valid, 403 email belum diverifikasi / akun disuspend
@@ -169,7 +169,7 @@ class AuthService extends BaseService
      * Tukar refresh token dengan pasangan token baru (rotation).
      * Refresh token lama langsung tidak berlaku.
      *
-     * @param ClientMeta $meta
+     * @param  ClientMeta  $meta
      * @return TokenPair
      *
      * @throws AuthException 401 sesi tidak valid/berakhir, 403 akun disuspend
@@ -235,7 +235,7 @@ class AuthService extends BaseService
     /**
      * Cari user berdasarkan google_id atau email; buat baru jika belum ada.
      *
-     * @param array<string, mixed> $payload payload ID token Google yang sudah terverifikasi
+     * @param  array<string, mixed>  $payload  payload ID token Google yang sudah terverifikasi
      */
     private function findOrCreateUser(array $payload): User
     {
@@ -269,7 +269,7 @@ class AuthService extends BaseService
     /**
      * Terbitkan access token (JWT) + refresh token untuk user.
      *
-     * @param ClientMeta $meta
+     * @param  ClientMeta  $meta
      * @return TokenPair
      */
     private function issueTokens(User $user, bool $remember, array $meta): array
