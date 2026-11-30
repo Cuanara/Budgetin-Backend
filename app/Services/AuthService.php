@@ -26,29 +26,25 @@ use Illuminate\Support\Str;
  *     refresh_token: string,
  *     refresh_expires_at: CarbonInterface
  * }
+ *
  * @phpstan-type ClientMeta array{user_agent?: string|null, ip_address?: string|null}
  */
 class AuthService extends BaseService
 {
-    /**
-     * Jika refresh token yang baru saja dirotasi dipakai lagi dalam rentang ini
-     * (detik), anggap sebagai request bersamaan (mis. dua tab), bukan pencurian.
-     */
     private const REUSE_GRACE_SECONDS = 10;
+
+    protected EmailVerificationRepositoryInterface $emailVerificationRepository;
 
     public function __construct(
         protected AuthRepositoryInterface $authRepository,
-        protected EmailVerificationRepositoryInterface $emailVerificationRepository,
+        ?EmailVerificationRepositoryInterface $emailVerificationRepository = null,
     ) {
         parent::__construct($authRepository);
+
+        $this->emailVerificationRepository = $emailVerificationRepository
+            ?? app(EmailVerificationRepositoryInterface::class);
     }
 
-    /**
-     * Registrasi user baru lalu kirim OTP verifikasi ke email.
-     * Gagal kirim email tidak membatalkan registrasi; user bisa minta kirim ulang.
-     *
-     * @param array<string, mixed> $data
-     */
     public function register(array $data): User
     {
         /** @var User $user */
@@ -66,11 +62,6 @@ class AuthService extends BaseService
         return $user;
     }
 
-    /**
-     * Verifikasi email dengan kode OTP.
-     *
-     * @throws AuthException 404 user tidak ditemukan, 422 OTP salah/kedaluwarsa, 429 terlalu banyak percobaan
-     */
     public function verifyEmailOtp(string $email, string $otp): User
     {
         $user = $this->findUnverifiedUser($email);
@@ -86,11 +77,6 @@ class AuthService extends BaseService
         };
     }
 
-    /**
-     * Kirim ulang OTP verifikasi email.
-     *
-     * @throws AuthException 404 user tidak ditemukan, 422 sudah terverifikasi, 429 terlalu cepat
-     */
     public function resendEmailOtp(string $email): void
     {
         $user = $this->findUnverifiedUser($email);
@@ -104,16 +90,6 @@ class AuthService extends BaseService
         $this->sendVerificationOtp($user);
     }
 
-    /**
-     * Login dengan email + password.
-     * Mengembalikan null jika email/password salah.
-     *
-     * @param array{email: string, password: string} $credentials
-     * @param ClientMeta $meta
-     * @return TokenPair|null
-     *
-     * @throws AuthException Akun disuspend / email belum diverifikasi
-     */
     public function login(array $credentials, bool $remember = true, array $meta = []): ?array
     {
         $user = $this->authRepository->validateEmailCredentials($credentials);
@@ -126,23 +102,28 @@ class AuthService extends BaseService
     }
 
     /**
-     * Login dengan Google: verifikasi ID token ("credential") dari front end,
-     * cari/buat user, lalu kembalikan pasangan token aplikasi.
-     *
-     * @param ClientMeta $meta
-     * @return TokenPair
-     *
-     * @throws AuthException 401 token tidak valid, 403 email belum diverifikasi / akun disuspend
+     * Memverifikasi credential Google dan mengembalikan payload.
+     */
+    public function verifyIdToken(string $credential): ?array
+    {
+        return $this->authRepository->verifyIdToken($credential);
+    }
+
+    /**
+     * Login menggunakan akun Google.
      */
     public function verifyIdTokenGoogle(string $credential, bool $remember = true, array $meta = []): ?array
     {
-        $payload = $this->authRepository->verifyIdToken($credential);
+        $payload = $this->verifyIdToken($credential);
 
         if ($payload === null) {
             throw new AuthException('Token Google tidak valid atau sudah kedaluwarsa', 401);
         }
 
-        if (empty($payload['email']) || ! filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+        if (
+            empty($payload['email']) ||
+            ! filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)
+        ) {
             throw new AuthException('Email akun Google belum terverifikasi', 403);
         }
 
@@ -151,9 +132,6 @@ class AuthService extends BaseService
         return $this->issueTokens($user, $remember, $meta);
     }
 
-    /**
-     * Logout dari perangkat ini: cabut refresh token dan batalkan access token.
-     */
     public function logout(?string $plainRefreshToken = null): bool
     {
         if ($plainRefreshToken !== null && $plainRefreshToken !== '') {
@@ -165,19 +143,8 @@ class AuthService extends BaseService
         return true;
     }
 
-    /**
-     * Tukar refresh token dengan pasangan token baru (rotation).
-     * Refresh token lama langsung tidak berlaku.
-     *
-     * @param ClientMeta $meta
-     * @return TokenPair
-     *
-     * @throws AuthException 401 sesi tidak valid/berakhir, 403 akun disuspend
-     */
     public function refreshToken(string $plainRefreshToken, array $meta = []): array
     {
-        // Status dikembalikan dari transaction (bukan langsung throw di dalamnya)
-        // supaya pencabutan token karena reuse/suspend tetap tersimpan.
         [$status, $tokens] = DB::transaction(function () use ($plainRefreshToken, $meta): array {
             $record = $this->authRepository->findRefreshTokenForUpdate($plainRefreshToken);
 
@@ -186,8 +153,6 @@ class AuthService extends BaseService
             }
 
             if ($record->revoked_at !== null) {
-                // Token lama dipakai lagi setelah masa jeda: kemungkinan besar dicuri.
-                // Cabut semua sesi user ini supaya pencuri ikut ter-logout.
                 if ($record->revoked_at->lt(now()->subSeconds(self::REUSE_GRACE_SECONDS))) {
                     $this->authRepository->revokeAllRefreshTokens((string) $record->user_id);
 
@@ -209,7 +174,6 @@ class AuthService extends BaseService
                 return ['inactive', null];
             }
 
-            // Rotation: token lama dicabut, token baru diterbitkan.
             $this->authRepository->revokeRefreshToken($record);
 
             return ['ok', $this->issueTokens($user, $record->remember, $meta)];
@@ -222,9 +186,6 @@ class AuthService extends BaseService
         };
     }
 
-    /**
-     * Ambil data user yang sedang login.
-     */
     public function me(): ?User
     {
         $id = Auth::guard('api')->id();
@@ -232,11 +193,6 @@ class AuthService extends BaseService
         return $id === null ? null : $this->authRepository->find((string) $id);
     }
 
-    /**
-     * Cari user berdasarkan google_id atau email; buat baru jika belum ada.
-     *
-     * @param array<string, mixed> $payload payload ID token Google yang sudah terverifikasi
-     */
     private function findOrCreateUser(array $payload): User
     {
         return DB::transaction(function () use ($payload): User {
@@ -247,7 +203,6 @@ class AuthService extends BaseService
                 ?? $this->authRepository->findByEmail($email);
 
             if ($user) {
-                // Hubungkan akun lama (daftar via email) dengan akun Google.
                 return $this->authRepository->updateGoogleData($user, [
                     'google_id' => $googleId,
                     'avatar' => $payload['picture'] ?? $user->avatar,
@@ -260,18 +215,12 @@ class AuthService extends BaseService
                 'email' => $email,
                 'google_id' => $googleId,
                 'avatar' => $payload['picture'] ?? null,
-                'password' => null, // login hanya via Google
+                'password' => null,
                 'email_verified_at' => now(),
             ]);
         });
     }
 
-    /**
-     * Terbitkan access token (JWT) + refresh token untuk user.
-     *
-     * @param ClientMeta $meta
-     * @return TokenPair
-     */
     private function issueTokens(User $user, bool $remember, array $meta): array
     {
         $accessToken = $this->authRepository->loginWithUser($user);
@@ -287,9 +236,6 @@ class AuthService extends BaseService
         ];
     }
 
-    /**
-     * @return array{user_agent: string|null, ip_address: string|null}
-     */
     public function clientMeta(Request $request): array
     {
         return [
@@ -298,21 +244,19 @@ class AuthService extends BaseService
         ];
     }
 
-    /**
-     * Buat OTP baru lewat repository lalu kirim ke email user.
-     */
     private function sendVerificationOtp(User $user): void
     {
         $code = $this->emailVerificationRepository->createOtp($user);
 
         Mail::to($user->email)->send(
-            new OtpMail($user->name, $code, (int) config('otp.expires_in', 10))
+            new OtpMail(
+                $user->name,
+                $code,
+                (int) config('otp.expires_in', 10)
+            )
         );
     }
 
-    /**
-     * @throws AuthException
-     */
     private function findUnverifiedUser(string $email): User
     {
         $user = $this->authRepository->findByEmail(Str::lower($email));
@@ -328,11 +272,6 @@ class AuthService extends BaseService
         return $user;
     }
 
-    /**
-     * Mengirim OTP untuk proses reset password.
-     *
-     * @throws AuthException
-     */
     public function forgotPassword(string $email): void
     {
         $user = $this->authRepository->findByEmail(Str::lower($email));
@@ -341,7 +280,7 @@ class AuthService extends BaseService
             throw new AuthException('Email tidak terdaftar', 404);
         }
 
-        $code = $this->emailVerificationRepository->createOtp($user);
+        $code = $this->emailVerificationRepository->createPasswordResetOtp($user);
 
         Mail::to($user->email)->send(
             new PasswordResetOtpMail(
@@ -352,16 +291,8 @@ class AuthService extends BaseService
         );
     }
 
-    /**
-     * Reset password menggunakan OTP.
-     *
-     * @throws AuthException
-     */
-    public function resetPassword(
-        string $email,
-        string $otp,
-        string $password
-    ): void {
+    public function resetPassword(string $email, string $otp, string $password): void
+    {
         $user = $this->authRepository->findByEmail(Str::lower($email));
 
         if ($user === null) {
@@ -370,6 +301,7 @@ class AuthService extends BaseService
 
         [$status, $remaining] = DB::transaction(function () use ($user, $otp, $password): array {
             [$status, $remaining] = $this->emailVerificationRepository->verifyPasswordResetOtp($user, $otp);
+
             if ($status !== 'ok') {
                 return [$status, $remaining];
             }
@@ -378,7 +310,7 @@ class AuthService extends BaseService
                 'password' => $password,
             ])->save();
 
-            $this->emailVerficationRepository->deleteOtp($user);
+            $this->emailVerificationRepository->deletePasswordResetOtp($user);
 
             $this->authRepository->revokeAllRefreshTokens((string) $user->id);
 
