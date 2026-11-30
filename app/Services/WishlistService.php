@@ -8,11 +8,17 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Notifications\WishlistDelayEnded;
+use App\Repositories\WishlistRepository;
 
 class WishlistService
 {
     public function __construct(
         protected WishlistRepositoryInterface $wishlistRepository
+    ) {}
+   
+    public function __construct(
+        private readonly WishlistRepository $wishlists,
     ) {}
 
     public function getAll(?string $tab = null, ?string $sort = null): array
@@ -158,5 +164,28 @@ class WishlistService
             ]);
         });
     }
+  
+  public function notifyEndedDelays(): int
+    {
+        $today = now('Asia/Jakarta')->toDateString();
+        $sent = 0;
+
+        $this->wishlists->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
+            foreach ($wishlists as $wishlist) {
+                $claimed = $this->wishlists->claimPendingDecision($wishlist->id);
+
+                if (! $claimed || ! $wishlist->user) {
+                    continue;
+                }
+
+                $wishlist->status = 'pending_decision';
+                $wishlist->user->notify(new WishlistDelayEnded($wishlist));
+                $sent++;
+            }
+        });
+
+        return $sent;
 }
+
+
 

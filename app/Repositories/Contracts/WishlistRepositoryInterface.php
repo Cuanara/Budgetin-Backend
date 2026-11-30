@@ -29,3 +29,12 @@ interface WishlistRepositoryInterface
     public function deductSavingsGoalAmount(string $savingsGoalId, string $userId, float $amount): void;
 }
 
+use App\Models\Wishlist;
+
+/**
+ * @extends BaseRepositoryInterface<Wishlist>
+ */
+interface WishlistRepositoryInterface extends BaseRepositoryInterface
+{
+    //
+}
