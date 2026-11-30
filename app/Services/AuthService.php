@@ -8,7 +8,6 @@ use App\Mail\PasswordResetOtpMail;
 use App\Models\User;
 use App\Repositories\Contracts\AuthRepositoryInterface;
 use App\Repositories\Contracts\EmailVerificationRepositoryInterface;
-use App\Repositories\Contracts\PasswordResetRepositoryInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +39,6 @@ class AuthService extends BaseService
     public function __construct(
         protected AuthRepositoryInterface $authRepository,
         protected EmailVerificationRepositoryInterface $emailVerificationRepository,
-        protected PasswordResetRepositoryInterface $passwordResetRepository,
     ) {
         parent::__construct($authRepository);
     }
@@ -343,7 +341,7 @@ class AuthService extends BaseService
             throw new AuthException('Email tidak terdaftar', 404);
         }
 
-        $code = $this->passwordResetRepository->createOtp($user);
+        $code = $this->emailVerificationRepository->createOtp($user);
 
         Mail::to($user->email)->send(
             new PasswordResetOtpMail(
@@ -371,8 +369,7 @@ class AuthService extends BaseService
         }
 
         [$status, $remaining] = DB::transaction(function () use ($user, $otp, $password): array {
-            [$status, $remaining] = $this->passwordResetRepository->verifyOtp($user, $otp);
-
+            [$status, $remaining] = $this->emailVerificationRepository->verifyPasswordResetOtp($user, $otp);
             if ($status !== 'ok') {
                 return [$status, $remaining];
             }
@@ -381,7 +378,7 @@ class AuthService extends BaseService
                 'password' => $password,
             ])->save();
 
-            $this->passwordResetRepository->deleteOtp($user);
+            $this->emailVerficationRepository->deleteOtp($user);
 
             $this->authRepository->revokeAllRefreshTokens((string) $user->id);
 
