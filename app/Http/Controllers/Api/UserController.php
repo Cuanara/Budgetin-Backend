@@ -156,10 +156,10 @@ class UserController extends Controller
                 )
             ),
             new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
-                    ]
-                )),
+                properties: [
+                    new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
+                ]
+            )),
             new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
         ]
     )]
