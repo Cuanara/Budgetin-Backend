@@ -15,6 +15,9 @@ use Throwable;
  */
 class UserService extends BaseService
 {
+    private const AVATAR_DIR = 'avatars';
+    private const AVATAR_DISK = 'public';
+
     public function __construct(
         protected UserRepositoryInterface $userRepository
     ) {
@@ -70,11 +73,12 @@ class UserService extends BaseService
             Storage::disk(self::AVATAR_DISK)->delete($oldAvatar);
         }
 
-        /** @var User $updatedUser */
         return $updatedUser;
     }
 
     /**
+     * Menghapus akun pengguna.
+     *
      * @throws AuthException
      */
     public function delete(string $id): bool
@@ -87,11 +91,13 @@ class UserService extends BaseService
     }
 
     /**
+     * Memastikan pengguna hanya mengubah atau menghapus akunnya sendiri.
+     *
      * @throws AuthException
      */
     private function ensureOwnAccount(string $id): void
     {
-        if (AuthContextHelper::userLogin()->id() !== $id) {
+        if ((string) AuthContextHelper::userLogin()->id() !== $id) {
             throw new AuthException('Akun tidak sesuai dengan yang login', 403);
         }
     }
