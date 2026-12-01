@@ -9,5 +9,7 @@ use App\Models\Wishlist;
  */
 interface WishlistRepositoryInterface extends BaseRepositoryInterface
 {
-    //
+    public function chunkDelayEnded(string $date, int $size, callable $callback): bool;
+
+    public function claimPendingDecision(string $id): bool;
 }

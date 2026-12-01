@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Wishlist;
 use App\Notifications\WishlistDelayEnded;
-use App\Repositories\WishlistRepository;
+use App\Repositories\Contracts\WishlistRepositoryInterface;
 
 /**
  * @extends BaseService<Wishlist>
@@ -12,7 +12,7 @@ use App\Repositories\WishlistRepository;
 class WishlistService extends BaseService
 {
     public function __construct(
-        private readonly WishlistRepository $wishlists,
+        private readonly WishlistRepositoryInterface $wishlists,
     ) {}
 
     public function notifyEndedDelays(): int
