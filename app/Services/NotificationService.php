@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Exceptions\AuthException;
-use App\Helpers\AuthContextHelper;
 use App\Models\Notification;
-use App\Repositories\Contracts\NotificationRepositoryInterface;
-use Illuminate\Pagination\LengthAwarePaginator;
+use App\Models\User;
+use App\Repositories\NotificationRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Notifications\DatabaseNotification;
 
 /**
  * @extends BaseService<Notification>
@@ -14,35 +14,52 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class NotificationService extends BaseService
 {
     public function __construct(
-        protected NotificationRepositoryInterface $notifRepository
+        protected NotificationRepository $notifRepository,
     ) {
         parent::__construct($notifRepository);
     }
 
     /**
-     * @return LengthAwarePaginator<int, Notification>
+     * Ambil daftar notifikasi milik user dengan pagination.
      */
-    public function getByUser(int $perPage = 10): LengthAwarePaginator
+    public function getUserNotifications(User $user, int $perPage = 10): LengthAwarePaginator
     {
-        return $this->notifRepository->paginateByUser($this->currentUserId(), $perPage);
-    }
+        $perPage = max(1, min($perPage, 100));
 
-    public function markAsRead(string $id): Notification
-    {
-        return $this->notifRepository->markAsRead($id, $this->currentUserId());
+        return $user->notifications()->paginate($perPage);
     }
 
     /**
-     * @throws AuthException 401 jika belum login
+     * Tandai satu notifikasi sebagai sudah dibaca.
+     * Mengembalikan null jika notifikasi tidak ditemukan / bukan milik user.
      */
-    private function currentUserId(): string
+    public function markAsRead(User $user, string $id): ?DatabaseNotification
     {
-        $id = AuthContextHelper::userLogin()->id();
+        $notification = $user->notifications()->find($id);
 
-        if ($id === null) {
-            throw new AuthException('Unauthenticated.', 401);
+        if ($notification === null) {
+            return null;
         }
 
-        return (string) $id;
+        $notification->markAsRead();
+
+        return $notification;
+    }
+
+    /**
+     * Hitung jumlah notifikasi yang belum dibaca.
+     */
+    public function getUnreadCount(User $user): int
+    {
+        return $user->unreadNotifications()->count();
+    }
+
+    /**
+     * Tandai semua notifikasi user sebagai sudah dibaca.
+     * Mengembalikan jumlah baris yang di-update.
+     */
+    public function markAllAsRead(User $user): int
+    {
+        return $user->unreadNotifications()->update(['read_at' => now()]);
     }
 }

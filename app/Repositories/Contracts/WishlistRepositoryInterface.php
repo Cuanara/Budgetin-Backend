@@ -6,7 +6,10 @@ use App\Models\SavingsGoal;
 use App\Models\Wishlist;
 use Illuminate\Database\Eloquent\Collection;
 
-interface WishlistRepositoryInterface
+/**
+ * @extends BaseRepositoryInterface<Wishlist>
+ */
+interface WishlistRepositoryInterface extends BaseRepositoryInterface
 {
     public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null): Collection;
 
@@ -28,4 +31,3 @@ interface WishlistRepositoryInterface
 
     public function deductSavingsGoalAmount(string $savingsGoalId, string $userId, float $amount): void;
 }
-
