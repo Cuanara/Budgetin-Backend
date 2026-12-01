@@ -19,6 +19,8 @@ use App\Repositories\TransactionRepository;
 use App\Repositories\UserRepository;
 use App\Repositories\WishlistRepository;
 use Illuminate\Support\ServiceProvider;
+use App\Repositories\Contracts\DashboardRepositoryInterface;
+use App\Repositories\DashboardRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -33,6 +35,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SavingsGoalRepositoryInterface::class => SavingsGoalRepository::class,
         SavingsDepositRepositoryInterface::class => SavingsDepositRepository::class,
         EmailVerificationRepositoryInterface::class => EmailVerificationRepository::class,
+        DashboardRepositoryInterface::class => DashboardRepository::class,
         WishlistRepositoryInterface::class => WishlistRepository::class,
     ];
 }

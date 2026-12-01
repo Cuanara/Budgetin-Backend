@@ -16,3 +16,8 @@ Schedule::command('wishlist:notify-delay-ended')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('wishlists:prune-archived --days=30')
+    ->dailyAt('01:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
