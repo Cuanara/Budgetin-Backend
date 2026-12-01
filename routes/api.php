@@ -35,6 +35,7 @@ Route::middleware('auth:api')->group(function () {
     // Transactions
     Route::apiResource('transactions', TransactionController::class);
 
+
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::patch('notifications/read-all', [NotificationController::class, 'markAllAsRead']);
@@ -50,6 +51,11 @@ Route::middleware('auth:api')->group(function () {
     Route::get('savings-goals/{savingsGoalId}/deposits', [SavingsDepositController::class, 'index']);
 
     Route::post('savings-goals/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store']);
+
+    Route::apiResource('savings-goals', SavingsGoalController::class);
+
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::apiResource('notifications', NotificationController::class)->only(['index', 'update']);
     // Budgets
     Route::prefix('budgets')->group(function () {
         Route::get('/', [BudgetController::class, 'index']);

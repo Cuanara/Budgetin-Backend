@@ -17,7 +17,7 @@ class WishlistService
     ) {}
 
     /**
-     * @return array{status: string, paused_remaining_days: ?int, archived_at: \Carbon\Carbon}
+     * @return array<string, mixed>
      */
     private function buildArchivePayload(?int $pausedRemainingDays, bool $keepCurrentArchivedAt = false, ?Wishlist $existing = null): array
     {
@@ -81,6 +81,9 @@ class WishlistService
         return $this->wishlistRepository->findByUser($id, $userId);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function create(array $data): Wishlist
     {
         return DB::transaction(function () use ($data) {
@@ -136,16 +139,13 @@ class WishlistService
                 return $wishlist;
             }
 
-            $remainingDays = 0;
-            if ($wishlist->delay_until !== null) {
-                $remainingDays = max(
-                    0,
-                    (int) Carbon::today('Asia/Jakarta')->diffInDays(
-                        Carbon::parse($wishlist->delay_until)->startOfDay(),
-                        false
-                    )
-                );
-            }
+            $remainingDays = max(
+                0,
+                (int) Carbon::today('Asia/Jakarta')->diffInDays(
+                    Carbon::parse($wishlist->delay_until)->startOfDay(),
+                    false
+                )
+            );
 
             return $this->wishlistRepository->updateWishlist(
                 $wishlist,
