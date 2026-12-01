@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wishlist\ConfirmPurchaseWishlistRequest;
+use App\Http\Requests\Wishlist\IndexWishlistRequest;
 use App\Http\Requests\Wishlist\StoreWishlistRequest;
+use App\Http\Requests\Wishlist\UnarchiveWishlistRequest;
 use App\Http\Resources\WishlistResource;
 use App\Services\WishlistService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 
@@ -46,10 +47,11 @@ class WishlistController extends Controller
             new OA\Response(response: 401, description: 'Unauthenticated.'),
         ]
     )]
-    public function index(Request $request): JsonResponse
+    public function index(IndexWishlistRequest $request): JsonResponse
     {
-        $tab = $request->query('tab');
-        $sort = $request->query('sort');
+        $validated = $request->validated();
+        $tab = $validated['tab'] ?? null;
+        $sort = $validated['sort'] ?? null;
 
         $result = $this->wishlistService->getAll($tab, $sort);
 
@@ -177,22 +179,30 @@ class WishlistController extends Controller
     #[OA\Post(
         path: '/api/wishlists/{id}/unarchive',
         summary: 'Aktifkan kembali wishlist dari arsip',
-        description: 'Mengembalikan wishlist dari arsip ke daftar aktif dan melanjutkan hitung mundur masa tunda.',
+        description: 'Mengembalikan wishlist dari arsip ke daftar aktif. Jika dulu diarsipkan manual oleh pengguna, sisa waktu dilanjutkan. Jika masuk arsip karena waktu habis dan saldo kurang, waktu diulang sesuai delay_days awal (atau delay_days baru jika dikirim).',
         tags: ['Wishlist'],
         security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(name: 'id', in: 'path', required: true, description: 'UUID wishlist', schema: new OA\Schema(type: 'string', format: 'uuid')),
         ],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'delay_days', type: 'integer', nullable: true, example: null, description: 'Opsional: durasi tunda baru (1-365 hari)'),
+                ]
+            )
+        ),
         responses: [
             new OA\Response(response: 200, description: 'Wishlist berhasil diaktifkan kembali.'),
             new OA\Response(response: 401, description: 'Unauthenticated.'),
             new OA\Response(response: 404, description: 'Wishlist tidak ditemukan.'),
-            new OA\Response(response: 422, description: 'Wishlist bukan berstatus arsip.'),
+            new OA\Response(response: 422, description: 'Wishlist bukan berstatus arsip atau validasi gagal.'),
         ]
     )]
-    public function unarchive(Request $request, string $id): JsonResponse
+    public function unarchive(UnarchiveWishlistRequest $request, string $id): JsonResponse
     {
-        $delayDays = $request->input('delay_days') ? (int) $request->input('delay_days') : null;
+        $delayDays = $request->validated('delay_days') !== null ? (int) $request->validated('delay_days') : null;
         $wishlist = $this->wishlistService->unarchive($id, $delayDays);
 
         return (new WishlistResource($wishlist))

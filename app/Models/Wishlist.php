@@ -22,6 +22,7 @@ class Wishlist extends Model
         'price',
         'saved_amount',
         'delay_days',
+        'paused_remaining_days',
         'delay_until',
         'notes',
         'status',
@@ -34,6 +35,7 @@ class Wishlist extends Model
             'price' => 'decimal:2',
             'saved_amount' => 'decimal:2',
             'delay_days' => 'integer',
+            'paused_remaining_days' => 'integer',
             'delay_until' => 'date',
             'archived_at' => 'datetime',
         ];

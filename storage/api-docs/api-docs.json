@@ -346,6 +346,112 @@
                 ]
             }
         },
+        "/api/forgot-password": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Meminta OTP untuk reset password",
+                "operationId": "20d78161b19ac6afb56924e74974ec46",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "user@example.com"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OTP reset password berhasil dikirim"
+                    },
+                    "404": {
+                        "description": "Email tidak terdaftar"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                }
+            }
+        },
+        "/api/reset-password": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Reset password menggunakan OTP",
+                "operationId": "0a6624b616e4ba5a310a61d9f7418c35",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "otp",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "user@example.com"
+                                    },
+                                    "otp": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "passwordbaru123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password berhasil direset"
+                    },
+                    "404": {
+                        "description": "Email atau OTP tidak ditemukan"
+                    },
+                    "422": {
+                        "description": "OTP salah atau kedaluwarsa / validasi gagal"
+                    },
+                    "429": {
+                        "description": "Terlalu banyak percobaan OTP"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                }
+            }
+        },
         "/api/budgets": {
             "get": {
                 "tags": [
@@ -1938,6 +2044,97 @@
                 ]
             }
         },
+        "/api/users/token-device": {
+            "post": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Menambahkan token device user",
+                "description": "Menyimpan token device (FCM) milik user yang sedang login.",
+                "operationId": "b1cbe418f2404acda1836e0dcbf28a89",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "token",
+                                    "platform"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "fcm_token_abc123...",
+                                        "maxLength": 512
+                                    },
+                                    "platform": {
+                                        "type": "string",
+                                        "example": "android",
+                                        "enum": [
+                                            "web",
+                                            "android",
+                                            "ios"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil menambahkan token device",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Berhasil menambahkan token device"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/wishlists": {
             "get": {
                 "tags": [
@@ -2179,7 +2376,7 @@
                     "Wishlist"
                 ],
                 "summary": "Aktifkan kembali wishlist dari arsip",
-                "description": "Mengembalikan wishlist dari arsip ke daftar aktif dan melanjutkan hitung mundur masa tunda.",
+                "description": "Mengembalikan wishlist dari arsip ke daftar aktif. Jika dulu diarsipkan manual oleh pengguna, sisa waktu dilanjutkan. Jika masuk arsip karena waktu habis dan saldo kurang, waktu diulang sesuai delay_days awal (atau delay_days baru jika dikirim).",
                 "operationId": "14d80c12555497cd36ee9f67882beab3",
                 "parameters": [
                     {
@@ -2193,6 +2390,24 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "delay_days": {
+                                        "description": "Opsional: durasi tunda baru (1-365 hari)",
+                                        "type": "integer",
+                                        "example": null,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "Wishlist berhasil diaktifkan kembali."
@@ -2204,7 +2419,7 @@
                         "description": "Wishlist tidak ditemukan."
                     },
                     "422": {
-                        "description": "Wishlist bukan berstatus arsip."
+                        "description": "Wishlist bukan berstatus arsip atau validasi gagal."
                     }
                 },
                 "security": [

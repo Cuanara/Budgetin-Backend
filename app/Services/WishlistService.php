@@ -3,20 +3,60 @@
 namespace App\Services;
 
 use App\Models\Wishlist;
+use App\Notifications\WishlistDelayEnded;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use App\Notifications\WishlistDelayEnded;
-use App\Repositories\WishlistRepository;
 
 class WishlistService
 {
     public function __construct(
-        protected WishlistRepositoryInterface $wishlistRepository
+        private readonly WishlistRepositoryInterface $wishlistRepository,
     ) {}
 
+    /**
+     * @return array{status: string, paused_remaining_days: ?int, archived_at: \Carbon\Carbon}
+     */
+    private function buildArchivePayload(?int $pausedRemainingDays, bool $keepCurrentArchivedAt = false, ?Wishlist $existing = null): array
+    {
+        $archivedAt = ($keepCurrentArchivedAt && $existing?->archived_at !== null)
+            ? $existing->archived_at
+            : Carbon::now('Asia/Jakarta');
+
+        return [
+            'status' => 'archived',
+            'paused_remaining_days' => $pausedRemainingDays !== null ? max(0, $pausedRemainingDays) : null,
+            'archived_at' => $archivedAt,
+        ];
+    }
+
+    public function notifyEndedDelays(): int
+    {
+        $today = now('Asia/Jakarta')->toDateString();
+        $sent = 0;
+
+        $this->wishlistRepository->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
+            foreach ($wishlists as $wishlist) {
+                $claimed = $this->wishlistRepository->claimPendingDecision((string) $wishlist->id);
+
+                if (! $claimed || ! $wishlist->user) {
+                    continue;
+                }
+
+                $wishlist->status = 'pending_decision';
+                $wishlist->user->notify(new WishlistDelayEnded($wishlist));
+                $sent++;
+            }
+        });
+
+        return $sent;
+    }
+
+    /**
+     * @return array{items: \Illuminate\Database\Eloquent\Collection<int, Wishlist>, total_wishlist_savings: float}
+     */
     public function getAll(?string $tab = null, ?string $sort = null): array
     {
         $userId = (string) Auth::guard('api')->id();
@@ -43,28 +83,34 @@ class WishlistService
 
     public function create(array $data): Wishlist
     {
-        $userId = (string) Auth::guard('api')->id();
-        $delayDays = (int) ($data['delay_days'] ?? 7);
+        return DB::transaction(function () use ($data) {
+            $userId = (string) Auth::guard('api')->id();
+            $delayDays = (int) ($data['delay_days'] ?? 7);
 
-        if (empty($data['savings_goal_id'])) {
-            $wishlistGoal = $this->wishlistRepository->findOrCreateWishlistSavingsGoal($userId);
-            $data['savings_goal_id'] = $wishlistGoal->id;
-        }
+            if (empty($data['savings_goal_id'])) {
+                $wishlistGoal = $this->wishlistRepository->findOrCreateWishlistSavingsGoal($userId);
+                $data['savings_goal_id'] = $wishlistGoal->id;
+            }
 
-        $data['user_id'] = $userId;
-        $data['saved_amount'] = 0;
-        $data['delay_days'] = $delayDays;
-        $data['delay_until'] = Carbon::today()->addDays($delayDays)->toDateString();
-        $data['status'] = 'delayed';
+            $data['user_id'] = $userId;
+            $data['saved_amount'] = 0;
+            $data['delay_days'] = $delayDays;
+            $data['delay_until'] = Carbon::today('Asia/Jakarta')->addDays($delayDays)->toDateString();
+            $data['archived_at'] = null;
+            $data['status'] = 'delayed';
 
-        return $this->wishlistRepository->create($data);
+            return $this->wishlistRepository->create($data);
+        });
     }
 
     public function delete(string $id): bool
     {
-        $wishlist = $this->getById($id);
+        return DB::transaction(function () use ($id) {
+            $userId = (string) Auth::guard('api')->id();
+            $wishlist = $this->wishlistRepository->findByUserForUpdate($id, $userId);
 
-        return $this->wishlistRepository->deleteWishlist($wishlist);
+            return $this->wishlistRepository->deleteWishlist($wishlist);
+        });
     }
 
     public function archive(string $id): Wishlist
@@ -80,18 +126,31 @@ class WishlistService
             }
 
             if ($wishlist->status === 'archived') {
+                if ($wishlist->archived_at === null) {
+                    return $this->wishlistRepository->updateWishlist(
+                        $wishlist,
+                        $this->buildArchivePayload($wishlist->paused_remaining_days, true, $wishlist)
+                    );
+                }
+
                 return $wishlist;
             }
 
             $remainingDays = 0;
             if ($wishlist->delay_until !== null) {
-                $remainingDays = max(0, (int) Carbon::today()->diffInDays($wishlist->delay_until->startOfDay(), false));
+                $remainingDays = max(
+                    0,
+                    (int) Carbon::today('Asia/Jakarta')->diffInDays(
+                        Carbon::parse($wishlist->delay_until)->startOfDay(),
+                        false
+                    )
+                );
             }
 
-            return $this->wishlistRepository->updateWishlist($wishlist, [
-                'status' => 'archived',
-                'delay_days' => $remainingDays,
-            ]);
+            return $this->wishlistRepository->updateWishlist(
+                $wishlist,
+                $this->buildArchivePayload($remainingDays)
+            );
         });
     }
 
@@ -107,12 +166,21 @@ class WishlistService
                 ]);
             }
 
-            $days = $delayDays ?? ($wishlist->delay_days > 0 ? (int) $wishlist->delay_days : 7);
+            if ($delayDays !== null) {
+                $days = max(1, $delayDays);
+            } elseif ($wishlist->paused_remaining_days !== null && $wishlist->paused_remaining_days > 0) {
+                // Diarsipkan manual oleh pengguna: lanjutkan sisa waktunya
+                $days = (int) $wishlist->paused_remaining_days;
+            } else {
+                // Masuk arsip karena masa tunda habis & saldo kurang: ulangi sesuai waktu awal
+                $days = max(1, (int) ($wishlist->delay_days ?? 7));
+            }
 
             return $this->wishlistRepository->updateWishlist($wishlist, [
                 'status' => 'delayed',
-                'delay_days' => $days,
-                'delay_until' => Carbon::today()->addDays($days)->toDateString(),
+                'paused_remaining_days' => null,
+                'delay_until' => Carbon::today('Asia/Jakarta')->addDays($days)->toDateString(),
+                'archived_at' => null,
             ]);
         });
     }
@@ -142,7 +210,7 @@ class WishlistService
 
                 if ($wishlist->savings_goal_id) {
                     $this->wishlistRepository->deductSavingsGoalAmount(
-                        $wishlist->savings_goal_id,
+                        (string) $wishlist->savings_goal_id,
                         $userId,
                         (float) $wishlist->price
                     );
@@ -151,46 +219,21 @@ class WishlistService
                 return $this->wishlistRepository->updateWishlist($wishlist, [
                     'saved_amount' => $remainingBalance,
                     'status' => 'bought',
+                    'archived_at' => null,
                 ]);
             }
 
-            return $this->wishlistRepository->updateWishlist($wishlist, [
-                'status' => 'archived',
-                'delay_days' => 0,
-            ]);
+            return $this->wishlistRepository->updateWishlist(
+                $wishlist,
+                $this->buildArchivePayload(null)
+            );
         });
     }
-}
 
-
-/**
- * @extends BaseService<Wishlist>
- */
-class WishlistService extends BaseService
-{
-    public function __construct(
-        private readonly WishlistRepository $wishlists,
-    ) {}
-
-    public function notifyEndedDelays(): int
+    public function pruneExpiredArchived(int $days = 30, int $chunkSize = 200): int
     {
-        $today = now('Asia/Jakarta')->toDateString();
-        $sent = 0;
+        $cutoffDate = Carbon::now('Asia/Jakarta')->subDays($days);
 
-        $this->wishlists->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
-            foreach ($wishlists as $wishlist) {
-                $claimed = $this->wishlists->claimPendingDecision($wishlist->id);
-
-                if (! $claimed || ! $wishlist->user) {
-                    continue;
-                }
-
-                $wishlist->status = 'pending_decision';
-                $wishlist->user->notify(new WishlistDelayEnded($wishlist));
-                $sent++;
-            }
-        });
-
-        return $sent;
+        return $this->wishlistRepository->deleteExpiredArchivedWishlists($cutoffDate, $chunkSize);
     }
 }

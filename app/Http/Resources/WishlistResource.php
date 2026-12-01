@@ -19,7 +19,7 @@ class WishlistResource extends JsonResource
         $progressPercentage = $price > 0 ? min(100, round(($savedAmount / $price) * 100, 1)) : 0.0;
 
         if ($this->status === 'archived') {
-            $remainingDays = (int) $this->delay_days;
+            $remainingDays = (int) ($this->paused_remaining_days ?? 0);
         } elseif ($this->delay_until !== null) {
             $remainingDays = max(0, (int) Carbon::today()->diffInDays($this->delay_until->startOfDay(), false));
         } else {

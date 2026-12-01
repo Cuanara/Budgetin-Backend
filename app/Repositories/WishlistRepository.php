@@ -33,7 +33,8 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
                 $wishlist->status = 'pending_decision';
             } else {
                 $wishlist->status = 'archived';
-                $wishlist->delay_days = 0;
+                $wishlist->paused_remaining_days = null;
+                $wishlist->archived_at = Carbon::now('Asia/Jakarta');
             }
             $wishlist->save();
         }
