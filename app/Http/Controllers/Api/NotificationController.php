@@ -9,6 +9,7 @@ use App\Http\Resources\NotificationResource;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use OpenApi\Attributes as OA;
 
 class NotificationController extends Controller
@@ -73,7 +74,7 @@ class NotificationController extends Controller
     {
         $notifications = $this->notificationService
             ->getUserNotifications($request->user(), (int) $request->validated('per_page', 10))
-            ->through(fn ($n) => (new NotificationResource($n))->resolve());
+            ->through(fn (DatabaseNotification $n): array => (new NotificationResource($n))->resolve());
 
         return ResponseHelper::success($notifications, 'Notifikasi berhasil diambil');
     }

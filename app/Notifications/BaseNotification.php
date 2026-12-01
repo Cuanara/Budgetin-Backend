@@ -107,15 +107,17 @@ abstract class BaseNotification extends Notification implements ShouldQueue
      *
      * @param  array<string, mixed>  $data
      * @return array<string, string>
+     *
+     * @throws \JsonException
      */
     private function stringifyFcmData(array $data): array
     {
         return collect($data)
-            ->reject(fn ($value) => is_null($value))
-            ->map(fn ($value) => match (true) {
+            ->reject(fn (mixed $value): bool => is_null($value))
+            ->map(fn (mixed $value): string => match (true) {
                 is_bool($value) => $value ? '1' : '0',
                 is_scalar($value) => (string) $value,
-                default => json_encode($value),
+                default => json_encode($value, JSON_THROW_ON_ERROR),
             })
             ->all();
     }
