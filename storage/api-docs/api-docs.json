@@ -1867,7 +1867,7 @@
                 ],
                 "summary": "Menambahkan token device user",
                 "description": "Menyimpan token device (FCM) milik user yang sedang login.",
-                "operationId": "01b5ae436463b7475062951251b0e0bf",
+                "operationId": "b1cbe418f2404acda1836e0dcbf28a89",
                 "requestBody": {
                     "required": true,
                     "content": {
