@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\User;
 use App\Repositories\NotificationRepository;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * @extends BaseService<Notification>
@@ -21,6 +21,8 @@ class NotificationService extends BaseService
 
     /**
      * Ambil daftar notifikasi milik user dengan pagination.
+     *
+     * @return LengthAwarePaginator<int, DatabaseNotification>
      */
     public function getUserNotifications(User $user, int $perPage = 10): LengthAwarePaginator
     {

@@ -16,12 +16,9 @@ use OpenApi\Attributes as OA;
 
 class TransactionController extends Controller
 {
-    protected TransactionService $transactionService;
-
-    public function __construct(TransactionService $transactionService)
-    {
-        $this->transactionService = $transactionService;
-    }
+    public function __construct(
+        private TransactionService $transactionService
+    ) {}
 
     #[OA\Post(
         path: '/api/transactions',
@@ -142,8 +139,13 @@ class TransactionController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $perPage = (int) $request->query('per_page', 20);
             $userId = AuthContextHelper::userLogin()->id();
+
+            if ($userId === null) {
+                return ResponseHelper::error('Unauthenticated', 401);
+            }
+
+            $perPage = $request->integer('per_page', 20);
 
             $filters = array_filter([
                 'start_date' => $request->query('start_date'),
@@ -152,7 +154,7 @@ class TransactionController extends Controller
             ]);
 
             $transactions = $this->transactionService->getFilteredTransactions(
-                $userId,
+                (string) $userId,
                 $filters,
                 $perPage
             );
