@@ -9,8 +9,12 @@ use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @extends BaseRepository<Transaction>
+ */
 class TransactionRepository extends BaseRepository implements TransactionRepositoryInterface
 {
     protected function model(): string
@@ -18,17 +22,20 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
         return Transaction::class;
     }
 
-    public function create(array $data): Transaction
-    {
-        return $this->model->newQuery()->create($data);
-    }
-
-    public function paginateByUser(string $userId, array $filters = [], int $perPage = 20)
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, Transaction>
+     */
+    public function paginateByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return $this->filterByUser($userId, $filters, $perPage);
     }
 
-    public function filterByUser(string $userId, array $filters = [], int $perPage = 20)
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, Transaction>
+     */
+    public function filterByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         $query = $this->model->newQuery()->where('user_id', $userId);
 
@@ -55,11 +62,14 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
         return $query->orderByDesc('transaction_date')->paginate($perPage);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function createWithWalletAndSavings(array $data, string $userId): Transaction
     {
         $data['user_id'] = $userId;
 
-        return DB::transaction(function () use ($data, $userId) {
+        return DB::transaction(function () use ($data, $userId): Transaction {
             $walletId = $data['wallet_id'] ?? null;
             $wallet = null;
 
@@ -96,7 +106,10 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
             if (! empty($data['savings_goal_id'])) {
                 $savingsGoal = SavingsGoal::where('id', $data['savings_goal_id'])->where('user_id', $userId)->lockForUpdate()->first();
             } elseif (! empty($data['category_id'])) {
-                $category = Category::find($data['category_id']);
+                // whereKey()->first() selalu mengembalikan ?Category,
+                // berbeda dengan find() yang bisa mengembalikan Collection jika argumennya array.
+                $category = Category::query()->whereKey($data['category_id'])->first();
+
                 if ($category && (stripos($category->name, 'tabung') !== false || stripos($category->name, 'saving') !== false)) {
                     $savingsGoal = SavingsGoal::where('user_id', $userId)->where('status', 'active')->lockForUpdate()->first();
                 }
