@@ -47,8 +47,8 @@ class WishlistDelayEnded extends Notification implements ShouldQueue
             'wishlist_id' => $this->wishlist->id,
             'item_name' => $this->wishlist->item_name,
             'price' => (float) $this->wishlist->price,
-            'title' => 'Masa tunda berakhir',
-            'message' => "Sudah \"{$this->wishlist->delay_days}\" hari sejak kamu menyimpan barang ini.",
+            'title' => 'Masa Tunda Wishlist Berakhir',
+            'message' => "Sudah {$this->wishlist->delay_days} hari sejak kamu menyimpan barang ini.",
         ];
     }
 

@@ -12,7 +12,7 @@ use App\Repositories\Contracts\WishlistRepositoryInterface;
 class WishlistService extends BaseService
 {
     public function __construct(
-        private readonly WishlistRepositoryInterface $wishlists,
+        private readonly WishlistRepositoryInterface $wishlistRepository,
     ) {}
 
     public function notifyEndedDelays(): int
@@ -20,9 +20,9 @@ class WishlistService extends BaseService
         $today = now('Asia/Jakarta')->toDateString();
         $sent = 0;
 
-        $this->wishlists->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
+        $this->wishlistRepository->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
             foreach ($wishlists as $wishlist) {
-                $claimed = $this->wishlists->claimPendingDecision($wishlist->id);
+                $claimed = $this->wishlistRepository->claimPendingDecision($wishlist->id);
 
                 if (! $claimed || ! $wishlist->user) {
                     continue;
