@@ -39,7 +39,7 @@ class WishlistService
 
         $this->wishlistRepository->chunkDelayEnded($today, 200, function ($wishlists) use (&$sent) {
             foreach ($wishlists as $wishlist) {
-                $claimed = $this->wishlistRepository->claimPendingDecision((string) $wishlist->id);
+                $claimed = $this->wishlistRepository->claimPendingDecision($wishlist->id);
 
                 if (! $claimed || ! $wishlist->user) {
                     continue;

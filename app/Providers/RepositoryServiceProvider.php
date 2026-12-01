@@ -11,16 +11,16 @@ use App\Repositories\Contracts\SavingsDepositRepositoryInterface;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\Contracts\WishlistRepositoryInterface;
 use App\Repositories\EmailVerificationRepository;
 use App\Repositories\SavingsDepositRepository;
 use App\Repositories\SavingsGoalRepository;
 use App\Repositories\TransactionRepository;
 use App\Repositories\UserRepository;
+use App\Repositories\WishlistRepository;
 use Illuminate\Support\ServiceProvider;
 use App\Repositories\Contracts\DashboardRepositoryInterface;
-use App\Repositories\Contracts\WishlistRepositoryInterface;
 use App\Repositories\DashboardRepository;
-use App\Repositories\WishlistRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
