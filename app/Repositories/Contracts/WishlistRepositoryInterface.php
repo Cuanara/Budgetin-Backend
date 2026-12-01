@@ -30,4 +30,6 @@ interface WishlistRepositoryInterface extends BaseRepositoryInterface
     public function findOrCreateWishlistSavingsGoal(string $userId): SavingsGoal;
 
     public function deductSavingsGoalAmount(string $savingsGoalId, string $userId, float $amount): void;
+
+    public function deleteExpiredArchivedWishlists(Carbon $cutoffDate, int $chunkSize = 200): int;
 }

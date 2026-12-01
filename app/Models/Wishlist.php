@@ -25,6 +25,7 @@ class Wishlist extends Model
         'delay_until',
         'notes',
         'status',
+        'archived_at',
     ];
 
     protected function casts(): array
@@ -34,6 +35,7 @@ class Wishlist extends Model
             'saved_amount' => 'decimal:2',
             'delay_days' => 'integer',
             'delay_until' => 'date',
+            'archived_at' => 'datetime',
         ];
     }
 

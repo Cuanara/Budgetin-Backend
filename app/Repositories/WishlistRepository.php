@@ -125,6 +125,24 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
         }
     }
 
+    public function deleteExpiredArchivedWishlists(Carbon $cutoffDate, int $chunkSize = 200): int
+    {
+        $deleted = 0;
+
+        Wishlist::where('status', 'archived')
+            ->whereNotNull('archived_at')
+            ->where('archived_at', '<=', $cutoffDate)
+            ->chunkById($chunkSize, function ($wishlists) use (&$deleted) {
+                foreach ($wishlists as $wishlist) {
+                    if ($wishlist->delete()) {
+                        $deleted++;
+                    }
+                }
+            });
+
+        return $deleted;
+    }
+
 
     /**
      * Iterasi wishlist berstatus delayed yang masa tundanya sudah habis.
