@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helpers\AuthContextHelper;
 use App\Models\Transaction;
+use App\Notifications\TransactionSucceed;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
 
 class TransactionService extends BaseService
@@ -18,7 +19,11 @@ class TransactionService extends BaseService
     {
         $userId = AuthContextHelper::userLogin()->id();
 
-        return $this->transactionRepository->createWithWalletAndSavings($data, $userId);
+        $transaction = $this->transactionRepository->createWithWalletAndSavings($data, $userId);
+
+        $transaction->user->notify(new TransactionSucceed($transaction));
+
+        return $transaction;
     }
 
     public function getUserTransactions(string $userId, array $filters = [], int $perPage = 20)

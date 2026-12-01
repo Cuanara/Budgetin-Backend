@@ -16,12 +16,9 @@ use OpenApi\Attributes as OA;
 
 class TransactionController extends Controller
 {
-    protected TransactionService $transactionService;
-
-    public function __construct(TransactionService $transactionService)
-    {
-        $this->transactionService = $transactionService;
-    }
+    public function __construct(
+        private TransactionService $transactionService
+    ) {}
 
     #[OA\Post(
         path: '/api/transactions',

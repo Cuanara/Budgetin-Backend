@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class NotifyEndedWishlistDelays extends Command
 {
-    protected $signature = 'wishlist:notify-delay-ended';
+    protected $signature = 'notify:wishlist-delay-ended';
 
     protected $description = 'Ubah wishlist yang masa tundanya habis ke pending_decision dan kirim notifikasi';
 
