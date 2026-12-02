@@ -85,4 +85,15 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
             ->whereIn('status', ['delayed', 'pending_decision'])
             ->sum('price');
     }
+
+   public function getAnnualExpensesByMonth(string $userId, int $year): Collection
+   {
+    return Transaction::where('user_id', $userId)
+        ->where('type', 'expense')
+        ->whereYear('transaction_date', $year)
+        ->selectRaw('MONTH(transaction_date) as month, SUM(amount) as total')
+        ->groupByRaw('MONTH(transaction_date)')
+        ->orderBy('month')
+        ->get();
+}
 }

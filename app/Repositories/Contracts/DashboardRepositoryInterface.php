@@ -9,6 +9,8 @@ interface DashboardRepositoryInterface
 {
     public function getMainWallet(string $userId): ?Wallet;
 
+    public function getAnnualExpensesByMonth(string $userId, int $year): Collection;
+
     public function getMonthlyExpensesByCategory(string $userId, int $month, int $year): Collection;
 
     public function getMonthlyExpenseTotal(string $userId, int $month, int $year): float;

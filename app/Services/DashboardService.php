@@ -11,8 +11,11 @@ class DashboardService
         protected DashboardRepositoryInterface $dashboardRepository
     ) {}
 
-    public function getDashboardData(string $userId, ?int $month = null, ?int $year = null): array
-    {
+    public function getDashboardData(
+        string $userId,
+        ?int $month = null,
+        ?int $year = null
+    ): array {
         $now = Carbon::now();
         $targetMonth = $month ?? (int) $now->month;
         $targetYear = $year ?? (int) $now->year;
@@ -24,9 +27,23 @@ class DashboardService
         $totalWishlistPrice = $this->dashboardRepository->getTotalActiveWishlistPrice($userId);
         $remainingForWishlist = max(0.0, $totalWishlistPrice - $currentSavingsAmount);
 
-        $monthlyExpenseTotal = $this->dashboardRepository->getMonthlyExpenseTotal($userId, $targetMonth, $targetYear);
-        $expensesByCategory = $this->dashboardRepository->getMonthlyExpensesByCategory($userId, $targetMonth, $targetYear);
-        $budgetBasis = $this->dashboardRepository->getMonthlyBudgetBasis($userId, $targetMonth, $targetYear);
+        $monthlyExpenseTotal = $this->dashboardRepository->getMonthlyExpenseTotal(
+            $userId,
+            $targetMonth,
+            $targetYear
+        );
+
+        $expensesByCategory = $this->dashboardRepository->getMonthlyExpensesByCategory(
+            $userId,
+            $targetMonth,
+            $targetYear
+        );
+
+        $budgetBasis = $this->dashboardRepository->getMonthlyBudgetBasis(
+            $userId,
+            $targetMonth,
+            $targetYear
+        );
 
         $percentageUsed = $budgetBasis > 0
             ? round(($monthlyExpenseTotal / $budgetBasis) * 100, 1)
@@ -34,6 +51,7 @@ class DashboardService
 
         $categories = $expensesByCategory->map(function ($item) use ($monthlyExpenseTotal) {
             $categoryTotal = (float) $item->total_amount;
+
             $sharePercentage = $monthlyExpenseTotal > 0
                 ? round(($categoryTotal / $monthlyExpenseTotal) * 100, 1)
                 : 0.0;
@@ -47,7 +65,8 @@ class DashboardService
             ];
         })->values()->all();
 
-        $recentTransactions = $this->dashboardRepository->getRecentTransactions($userId, 5)
+        $recentTransactions = $this->dashboardRepository
+            ->getRecentTransactions($userId, 5)
             ->map(function ($trx) {
                 return [
                     'id' => $trx->id,
@@ -79,6 +98,33 @@ class DashboardService
                 'budget_amount' => $budgetBasis,
             ],
             'recent_transactions' => $recentTransactions,
+        ];
+    }
+
+    public function getAnnualExpenses(string $userId, int $year): array
+    {
+        $monthlyExpenses = $this->dashboardRepository
+            ->getAnnualExpensesByMonth($userId, $year);
+
+        $expensesByMonth = array_fill(1, 12, 0.0);
+
+        foreach ($monthlyExpenses as $expense) {
+            $expensesByMonth[(int) $expense->month] = (float) $expense->total;
+        }
+
+        $monthlyData = [];
+
+        foreach ($expensesByMonth as $month => $total) {
+            $monthlyData[] = [
+                'month' => $month,
+                'total' => $total,
+            ];
+        }
+
+        return [
+            'year' => $year,
+            'total_expense' => array_sum($expensesByMonth),
+            'monthly_expenses' => $monthlyData,
         ];
     }
 }

@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DashboardResource;
+use App\Http\Requests\AnnualExpensesRequest;
+use App\Http\Resources\AnnualExpensesResource;
 use App\Services\DashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
-
 
 class DashboardController extends Controller
 {
@@ -59,11 +60,11 @@ class DashboardController extends Controller
                                             type: 'array',
                                             items: new OA\Items(
                                                 properties: [
-                                                    new OA\Property(property: 'category_id', type: 'string', format: 'uuid', example: '9d123456-7890-4abc-def0-1234567890ab'),
-                                                    new OA\Property(property: 'name', type: 'string', example: 'Makanan & Minuman'),
-                                                    new OA\Property(property: 'color', type: 'string', example: '#FF5733', nullable: true),
-                                                    new OA\Property(property: 'total', type: 'number', format: 'float', example: 750000.0),
-                                                    new OA\Property(property: 'percentage', type: 'number', format: 'float', example: 60.0),
+                                                    new OA\Property(property: 'category_id', type: 'string', format: 'uuid'),
+                                                    new OA\Property(property: 'name', type: 'string'),
+                                                    new OA\Property(property: 'color', type: 'string', nullable: true),
+                                                    new OA\Property(property: 'total', type: 'number', format: 'float'),
+                                                    new OA\Property(property: 'percentage', type: 'number', format: 'float'),
                                                 ],
                                                 type: 'object'
                                             )
@@ -74,9 +75,9 @@ class DashboardController extends Controller
                                 new OA\Property(
                                     property: 'expense_summary',
                                     properties: [
-                                        new OA\Property(property: 'percentage_used', type: 'number', format: 'float', example: 25.0),
-                                        new OA\Property(property: 'spent_amount', type: 'number', format: 'float', example: 1250000.0),
-                                        new OA\Property(property: 'budget_amount', type: 'number', format: 'float', example: 5000000.0),
+                                        new OA\Property(property: 'percentage_used', type: 'number', format: 'float'),
+                                        new OA\Property(property: 'spent_amount', type: 'number', format: 'float'),
+                                        new OA\Property(property: 'budget_amount', type: 'number', format: 'float'),
                                     ],
                                     type: 'object'
                                 ),
@@ -85,12 +86,12 @@ class DashboardController extends Controller
                                     type: 'array',
                                     items: new OA\Items(
                                         properties: [
-                                            new OA\Property(property: 'id', type: 'string', format: 'uuid', example: '9d123456-7890-4abc-def0-9876543210fe'),
-                                            new OA\Property(property: 'title', type: 'string', example: 'Makan siang'),
-                                            new OA\Property(property: 'category_name', type: 'string', example: 'Makanan & Minuman'),
-                                            new OA\Property(property: 'type', type: 'string', example: 'expense'),
-                                            new OA\Property(property: 'amount', type: 'number', format: 'float', example: 45000.0),
-                                            new OA\Property(property: 'transaction_date', type: 'string', format: 'date', example: '2026-11-26'),
+                                            new OA\Property(property: 'id', type: 'string', format: 'uuid'),
+                                            new OA\Property(property: 'title', type: 'string'),
+                                            new OA\Property(property: 'category_name', type: 'string'),
+                                            new OA\Property(property: 'type', type: 'string'),
+                                            new OA\Property(property: 'amount', type: 'number', format: 'float'),
+                                            new OA\Property(property: 'transaction_date', type: 'string', format: 'date'),
                                         ],
                                         type: 'object'
                                     )
@@ -118,4 +119,47 @@ class DashboardController extends Controller
             ->response()
             ->setStatusCode(200);
     }
+
+    #[OA\Get(
+        path: '/api/dashboard/annual-expenses',
+        summary: 'Ambil grafik pengeluaran tahunan',
+        description: 'Mengambil total pengeluaran setiap bulan selama satu tahun untuk pengguna yang sedang login.',
+        security: [['bearerAuth' => []]],
+        tags: ['Dashboard'],
+        parameters: [
+            new OA\Parameter(
+                name: 'year',
+                description: 'Tahun pengeluaran yang ingin ditampilkan',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 2026)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Grafik pengeluaran tahunan berhasil diambil'
+            ),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 422, description: 'Validation error'),
+        ]
+    )]
+    public function annualExpenses(AnnualExpensesRequest $request): JsonResponse
+    {
+    $year = (int) ($request->validated('year') ?? now()->year);
+    $userId = (string) Auth::id();
+
+    $data = $this->dashboardService->getAnnualExpenses(
+        $userId,
+        $year
+    );
+
+    return (new AnnualExpensesResource($data))
+        ->additional([
+            'success' => true,
+            'message' => 'Grafik pengeluaran tahunan berhasil diambil',
+        ])
+        ->response()
+        ->setStatusCode(200);
+}
 }
