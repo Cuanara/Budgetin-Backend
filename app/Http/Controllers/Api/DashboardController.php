@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DashboardResource;
+use App\Http\Requests\AnnualExpensesRequest;
+use App\Http\Resources\AnnualExpensesResource;
 use App\Services\DashboardService;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
@@ -143,24 +144,22 @@ class DashboardController extends Controller
             new OA\Response(response: 422, description: 'Validation error'),
         ]
     )]
-    public function annualExpenses(Request $request): JsonResponse
+    public function annualExpenses(AnnualExpensesRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'year' => 'sometimes|integer|min:1900|max:2100',
-        ]);
+    $year = (int) ($request->validated('year') ?? now()->year);
+    $userId = (string) Auth::id();
 
-        $year = (int) ($validated['year'] ?? now()->year);
-        $userId = (string) Auth::id();
+    $data = $this->dashboardService->getAnnualExpenses(
+        $userId,
+        $year
+    );
 
-        $data = $this->dashboardService->getAnnualExpenses(
-            $userId,
-            $year
-        );
-
-        return response()->json([
+    return (new AnnualExpensesResource($data))
+        ->additional([
             'success' => true,
             'message' => 'Grafik pengeluaran tahunan berhasil diambil',
-            'data' => $data,
-        ], 200);
-    }
+        ])
+        ->response()
+        ->setStatusCode(200);
+}
 }
