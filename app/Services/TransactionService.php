@@ -2,10 +2,16 @@
 
 namespace App\Services;
 
+use App\Exceptions\TransactionException;
 use App\Helpers\AuthContextHelper;
 use App\Models\Transaction;
+use App\Notifications\TransactionSucceed;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
 
+/**
+ * @extends BaseService<Transaction>
+ */
 class TransactionService extends BaseService
 {
     public function __construct(
@@ -14,19 +20,31 @@ class TransactionService extends BaseService
         parent::__construct($transactionRepository);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     *
+     * @throws TransactionException
+     */
     public function createTransaction(array $data): Transaction
     {
         $userId = AuthContextHelper::userLogin()->id();
 
-        return $this->transactionRepository->createWithWalletAndSavings($data, $userId);
+        if ($userId === null) {
+            throw new TransactionException('Unauthenticated', 401);
+        }
+
+        $transaction = $this->transactionRepository->createWithWalletAndSavings($data, (string) $userId);
+
+        $transaction->user->notify(new TransactionSucceed($transaction));
+
+        return $transaction;
     }
 
-    public function getUserTransactions(string $userId, array $filters = [], int $perPage = 20)
-    {
-        return $this->transactionRepository->filterByUser($userId, $filters, $perPage);
-    }
-
-    public function getFilteredTransactions(string $userId, array $filters = [], int $perPage = 20)
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, Transaction>
+     */
+    public function getFilteredTransactions(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         return $this->transactionRepository->filterByUser($userId, $filters, $perPage);
     }

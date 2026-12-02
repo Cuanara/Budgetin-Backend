@@ -16,11 +16,11 @@ class EmailVerificationOtp extends Model
     protected $fillable = [
         'user_id',
         'code',
-        'attempts', 
+        'attempts',
         'expires_at',
         'type',
-        
-        ];
+
+    ];
 
     protected $hidden = ['code'];
 

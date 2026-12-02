@@ -5,7 +5,6 @@ namespace App\Http\Requests\Setting;
 use App\Models\Setting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
 
 class StoreSettingRequest extends FormRequest
 {
