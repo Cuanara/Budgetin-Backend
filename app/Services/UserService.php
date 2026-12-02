@@ -16,7 +16,6 @@ use Throwable;
 class UserService extends BaseService
 {
     private const AVATAR_DIR = 'avatars';
-
     private const AVATAR_DISK = 'public';
 
     public function __construct(

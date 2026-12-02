@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
  *     refresh_token: string,
  *     refresh_expires_at: CarbonInterface
  * }
+ *
  * @phpstan-type ClientMeta array{user_agent?: string|null, ip_address?: string|null}
  */
 class AuthService extends BaseService
