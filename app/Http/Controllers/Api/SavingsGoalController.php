@@ -37,7 +37,10 @@ class SavingsGoalController extends Controller
     {
         $savingsGoals = $this->savingsGoalService->getAll();
 
-        return ResponseHelper::success(new SavingsGoalResource($savingsGoals), 'Data tabungan berhasil diambil.');
+        return ResponseHelper::success(
+            SavingsGoalResource::collection($savingsGoals),
+            'Data tabungan berhasil diambil.'
+        );
     }
 
     #[OA\Post(
