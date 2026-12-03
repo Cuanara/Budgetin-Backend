@@ -37,7 +37,7 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
      */
     public function filterByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = $this->model->newQuery()->where('user_id', $userId);
+        $query = $this->model->newQuery()->whereIn('wallet_id', Wallet::query()->select('id')->where('user_id', $userId));
 
         if (! empty($filters['start_date'])) {
             $query->whereDate('transaction_date', '>=', $filters['start_date']);
@@ -67,8 +67,6 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
      */
     public function createWithWalletAndSavings(array $data, string $userId): Transaction
     {
-        $data['user_id'] = $userId;
-
         return DB::transaction(function () use ($data, $userId): Transaction {
             $walletId = $data['wallet_id'] ?? null;
             $wallet = null;
