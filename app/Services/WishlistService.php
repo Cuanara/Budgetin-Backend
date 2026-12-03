@@ -6,6 +6,7 @@ use App\Models\Wishlist;
 use App\Notifications\WishlistDelayEnded;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -55,7 +56,7 @@ class WishlistService
     }
 
     /**
-     * @return array{items: \Illuminate\Database\Eloquent\Collection<int, Wishlist>, total_wishlist_savings: float}
+     * @return array{items: Collection<int, Wishlist>, total_wishlist_savings: float}
      */
     public function getAll(?string $tab = null, ?string $sort = null): array
     {
@@ -82,7 +83,7 @@ class WishlistService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function create(array $data): Wishlist
     {

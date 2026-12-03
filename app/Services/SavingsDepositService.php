@@ -17,6 +17,7 @@ class SavingsDepositService
     protected SavingsDepositRepositoryInterface $savingsDepositRepository;
 
     protected SavingsGoalRepositoryInterface $savingsGoalRepository;
+
     protected WishlistRepositoryInterface $wishlistRepository;
 
     public function __construct(
@@ -91,7 +92,7 @@ class SavingsDepositService
                 $this->wishlistRepository->updateWishlist($wishlist, $wishlistUpdate);
 
                 if (empty($data['notes'])) {
-                    $data['notes'] = 'Setoran Wishlist: ' . $wishlist->item_name;
+                    $data['notes'] = 'Setoran Wishlist: '.$wishlist->item_name;
                 }
             } else {
                 $remainingAmount =

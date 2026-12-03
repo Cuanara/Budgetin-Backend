@@ -4,7 +4,6 @@ namespace App\Repositories;
 
 use App\Models\SavingsGoal;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
-use Illuminate\Database\Eloquent\Collection;
 
 /**
  * @extends BaseRepository<SavingsGoal>

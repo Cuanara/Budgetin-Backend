@@ -39,4 +39,3 @@ class StoreWishlistRequest extends FormRequest
         ];
     }
 }
-

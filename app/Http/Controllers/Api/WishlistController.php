@@ -13,7 +13,6 @@ use App\Services\WishlistService;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
-
 class WishlistController extends Controller
 {
     public function __construct(
@@ -252,4 +251,3 @@ class WishlistController extends Controller
             ->setStatusCode(200);
     }
 }
-

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\DashboardResource;
 use App\Http\Requests\AnnualExpensesRequest;
 use App\Http\Resources\AnnualExpensesResource;
+use App\Http\Resources\DashboardResource;
 use App\Services\DashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -146,20 +146,20 @@ class DashboardController extends Controller
     )]
     public function annualExpenses(AnnualExpensesRequest $request): JsonResponse
     {
-    $year = (int) ($request->validated('year') ?? now()->year);
-    $userId = (string) Auth::id();
+        $year = (int) ($request->validated('year') ?? now()->year);
+        $userId = (string) Auth::id();
 
-    $data = $this->dashboardService->getAnnualExpenses(
-        $userId,
-        $year
-    );
+        $data = $this->dashboardService->getAnnualExpenses(
+            $userId,
+            $year
+        );
 
-    return (new AnnualExpensesResource($data))
-        ->additional([
-            'success' => true,
-            'message' => 'Grafik pengeluaran tahunan berhasil diambil',
-        ])
-        ->response()
-        ->setStatusCode(200);
-}
+        return (new AnnualExpensesResource($data))
+            ->additional([
+                'success' => true,
+                'message' => 'Grafik pengeluaran tahunan berhasil diambil',
+            ])
+            ->response()
+            ->setStatusCode(200);
+    }
 }

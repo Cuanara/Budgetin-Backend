@@ -77,7 +77,7 @@ return new class extends Migration
                 ->update([
                     'user_id' => DB::raw(
                         '(select wishlists.user_id from wishlists'
-                        . ' where wishlists.savings_goal_id = savings_goals.id limit 1)'
+                        .' where wishlists.savings_goal_id = savings_goals.id limit 1)'
                     ),
                 ]);
 
@@ -86,8 +86,8 @@ return new class extends Migration
                 ->update([
                     'user_id' => DB::raw(
                         '(select wallets.user_id from savings_deposits'
-                        . ' join wallets on wallets.id = savings_deposits.wallet_id'
-                        . ' where savings_deposits.savings_goal_id = savings_goals.id limit 1)'
+                        .' join wallets on wallets.id = savings_deposits.wallet_id'
+                        .' where savings_deposits.savings_goal_id = savings_goals.id limit 1)'
                     ),
                 ]);
         }

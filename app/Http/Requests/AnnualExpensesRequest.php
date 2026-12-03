@@ -23,7 +23,7 @@ class AnnualExpensesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'year'=> ['sometimes', 'integer', 'min:1900', 'max:2100'],
+            'year' => ['sometimes', 'integer', 'min:1900', 'max:2100'],
         ];
     }
 }

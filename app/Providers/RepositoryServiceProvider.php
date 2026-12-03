@@ -6,12 +6,14 @@ use App\Repositories\AuthRepository;
 use App\Repositories\BudgetRepository;
 use App\Repositories\Contracts\AuthRepositoryInterface;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
+use App\Repositories\Contracts\DashboardRepositoryInterface;
 use App\Repositories\Contracts\EmailVerificationRepositoryInterface;
 use App\Repositories\Contracts\SavingsDepositRepositoryInterface;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
+use App\Repositories\DashboardRepository;
 use App\Repositories\EmailVerificationRepository;
 use App\Repositories\SavingsDepositRepository;
 use App\Repositories\SavingsGoalRepository;
@@ -19,8 +21,6 @@ use App\Repositories\TransactionRepository;
 use App\Repositories\UserRepository;
 use App\Repositories\WishlistRepository;
 use Illuminate\Support\ServiceProvider;
-use App\Repositories\Contracts\DashboardRepositoryInterface;
-use App\Repositories\DashboardRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
