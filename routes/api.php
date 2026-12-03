@@ -33,17 +33,21 @@ Route::middleware('auth:api')->group(function () {
     Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
     // Transactions
-    Route::apiResource('transactions', TransactionController::class);
+    Route::apiResource('transactions', TransactionController::class)->only(['index', 'store']);
 
     // Wishlists
+    Route::prefix('wishlists')->group(function () {
+        Route::post('/{id}/archive', [WishlistController::class, 'archive']);
+        Route::post('/{id}/unarchive', [WishlistController::class, 'unarchive']);
+        Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase']);
+    });
     Route::apiResource('wishlists', WishlistController::class)->except(['update']);
-    Route::post('wishlists/{id}/archive', [WishlistController::class, 'archive']);
-    Route::post('wishlists/{id}/unarchive', [WishlistController::class, 'unarchive']);
-    Route::post('wishlists/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase']);
 
     // Dashboard
-    Route::get('dashboard', [DashboardController::class, 'index']);
-    Route::get('dashboard/annual-expenses', [DashboardController::class, 'annualExpenses']);
+    Route::prefix('dashboard')->group(function () {
+        Route::get('/', [DashboardController::class, 'index']);
+        Route::get('/annual-expenses', [DashboardController::class, 'annualExpenses']);
+    });
 
     // Budgets
     Route::prefix('budgets')->group(function () {
@@ -55,15 +59,19 @@ Route::middleware('auth:api')->group(function () {
     });
 
     // Savings
+    Route::prefix('savings-goals')->group(function () {
+        Route::get('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'index']);
+        Route::post('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store']);
+    });
     Route::apiResource('savings-goals', SavingsGoalController::class);
-    Route::get('savings-goals/{savingsGoalId}/deposits', [SavingsDepositController::class, 'index']);
-    Route::post('savings-goals/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store']);
 
     // Notifications
-    Route::get('notifications', [NotificationController::class, 'index']);
-    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
-    Route::patch('notifications/read-all', [NotificationController::class, 'markAllAsRead']);
-    Route::patch('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [NotificationController::class, 'index']);
+        Route::get('/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::patch('/read-all', [NotificationController::class, 'markAllAsRead']);
+        Route::patch('/{id}/read', [NotificationController::class, 'markAsRead']);
+    });
 
     // Settings
     Route::apiResource('settings', SettingController::class)->except('index');

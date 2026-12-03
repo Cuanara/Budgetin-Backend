@@ -26,4 +26,3 @@ class ConfirmPurchaseWishlistRequest extends FormRequest
         ];
     }
 }
-

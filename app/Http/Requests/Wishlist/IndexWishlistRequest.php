@@ -27,4 +27,3 @@ class IndexWishlistRequest extends FormRequest
         ];
     }
 }
-
