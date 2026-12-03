@@ -1054,7 +1054,7 @@
                 ],
                 "summary": "Tandai notifikasi sudah dibaca",
                 "description": "Menandai satu notifikasi sebagai sudah dibaca berdasarkan ID.",
-                "operationId": "2f5f851d2e8462879270c3970f258fec",
+                "operationId": "30e6f52536b48ec9a68144d03ce24731",
                 "parameters": [
                     {
                         "name": "id",
@@ -1546,7 +1546,7 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "Tabungan berhasil diperbarui."
                     },
                     "401": {
@@ -1650,7 +1650,7 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "Tabungan berhasil diperbarui."
                     },
                     "401": {
