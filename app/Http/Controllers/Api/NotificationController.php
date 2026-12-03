@@ -112,7 +112,7 @@ class NotificationController extends Controller
             new OA\Response(response: 500, description: 'Kesalahan server', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
         ]
     )]
-    public function update(Request $request, string $id): JsonResponse
+    public function markAsRead(Request $request, string $id): JsonResponse
     {
         $notification = $this->notificationService->markAsRead($request->user(), $id);
 
