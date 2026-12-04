@@ -6,6 +6,8 @@ use App\Exceptions\BudgetException;
 use App\Helpers\AuthContextHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Budget\CheckRolloverRequest;
+use App\Http\Requests\Budget\ProcessRolloverRequest;
 use App\Http\Requests\Budget\StoreBudgetAllocationRequest;
 use App\Http\Resources\BudgetAllocationResource;
 use App\Http\Resources\BudgetResource;
@@ -75,7 +77,7 @@ class BudgetController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $userId = AuthContextHelper::userLogin()->id();
+            $userId = (string) AuthContextHelper::userLogin()->id();
             $month = null;
             $year = null;
 
@@ -124,7 +126,7 @@ class BudgetController extends Controller
     public function storeAllocation(StoreBudgetAllocationRequest $request): JsonResponse
     {
         try {
-            $userId = AuthContextHelper::userLogin()->id();
+            $userId = (string) AuthContextHelper::userLogin()->id();
             $allocation = $this->budgetService->addAllocation($userId, $request->validated());
 
             return ResponseHelper::success(
@@ -160,7 +162,7 @@ class BudgetController extends Controller
     public function destroyAllocation(string $id): JsonResponse
     {
         try {
-            $userId = AuthContextHelper::userLogin()->id();
+            $userId = (string) AuthContextHelper::userLogin()->id();
             $this->budgetService->deleteAllocation($userId, $id);
 
             return ResponseHelper::success(null, 'Alokasi kategori budget berhasil dihapus');
@@ -172,5 +174,82 @@ class BudgetController extends Controller
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
 
+    }
+
+    #[OA\Get(
+        path: '/api/budgets/rollover/check',
+        summary: 'Cek sisa budget bulan sebelumnya untuk pop-up rollover',
+        description: 'Mengecek apakah budget bulan sebelumnya masih memiliki sisa yang belum dialokasikan, serta mengembalikan total budget, total terpakai, sisa budget, dan daftar opsi target tabungan.',
+        tags: ['Budget'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'month', in: 'query', required: false, description: 'Opsional: bulan sumber (1-12, default bulan lalu)', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 12)),
+            new OA\Parameter(name: 'year', in: 'query', required: false, description: 'Opsional: tahun sumber (default tahun bulan lalu)', schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Status rollover budget berhasil diambil', content: new OA\JsonContent),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+        ]
+    )]
+    public function checkRollover(CheckRolloverRequest $request): JsonResponse
+    {
+        try {
+            $userId = (string) AuthContextHelper::userLogin()->id();
+            $validated = $request->validated();
+            $month = isset($validated['month']) ? (int) $validated['month'] : null;
+            $year = isset($validated['year']) ? (int) $validated['year'] : null;
+
+            $result = $this->budgetService->checkRollover($userId, $month, $year);
+
+            return ResponseHelper::success($result, 'Status rollover budget berhasil diambil');
+        } catch (\Throwable $e) {
+            Log::error('Error saat mengecek rollover budget: '.$e->getMessage(), ['exception' => $e]);
+
+            return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+        }
+    }
+
+    #[OA\Post(
+        path: '/api/budgets/rollover',
+        summary: 'Alokasikan sisa budget bulan sebelumnya (Rollover)',
+        description: 'Memindahkan sisa budget bulan sebelumnya ke Budget Bulan Depan, Tabungan, Wishlist, Dana Darurat, atau melewati (skip).',
+        tags: ['Budget'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['target_type'],
+                properties: [
+                    new OA\Property(property: 'source_month', type: 'integer', nullable: true, example: 11),
+                    new OA\Property(property: 'source_year', type: 'integer', nullable: true, example: 2026),
+                    new OA\Property(property: 'target_type', type: 'string', enum: ['next_month_budget', 'savings_goal', 'wishlist', 'emergency_fund', 'skip'], example: 'next_month_budget'),
+                    new OA\Property(property: 'savings_goal_id', type: 'string', format: 'uuid', nullable: true, description: 'Opsional: ID target tabungan jika memilih target_type savings_goal / wishlist / emergency_fund'),
+                    new OA\Property(property: 'wishlist_id', type: 'string', format: 'uuid', nullable: true, description: 'Opsional: ID item wishlist jika memilih target_type wishlist'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Sisa budget berhasil dialokasikan', content: new OA\JsonContent),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
+            new OA\Response(response: 404, description: 'Data budget atau target tabungan tidak ditemukan', content: new OA\JsonContent),
+            new OA\Response(response: 422, description: 'Sisa budget sudah dialokasikan atau tidak mencukupi', content: new OA\JsonContent),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+        ]
+    )]
+    public function processRollover(ProcessRolloverRequest $request): JsonResponse
+    {
+        try {
+            $userId = (string) AuthContextHelper::userLogin()->id();
+            $result = $this->budgetService->processRollover($userId, $request->validated());
+
+            return ResponseHelper::success($result, 'Sisa budget berhasil dialokasikan');
+        } catch (BudgetException $e) {
+            return ResponseHelper::error($e->getMessage(), $e->getStatusCode());
+        } catch (\Throwable $e) {
+            Log::error('Error saat memproses rollover budget: '.$e->getMessage(), ['exception' => $e]);
+
+            return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+        }
     }
 }

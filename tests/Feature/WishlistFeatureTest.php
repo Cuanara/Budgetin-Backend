@@ -46,7 +46,7 @@ class WishlistFeatureTest extends TestCase
             ->assertJsonPath('data.remaining_days', 14);
 
         $this->assertDatabaseHas('savings_goals', [
-            'user_id' => $this->user->id,
+            'id' => $response->json('data.savings_goal_id'),
             'name' => 'Wishlist',
             'status' => 'active',
         ]);

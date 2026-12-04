@@ -113,20 +113,32 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
 
     public function findOrCreateWishlistSavingsGoal(string $userId): SavingsGoal
     {
-        return SavingsGoal::firstOrCreate(
-            ['user_id' => $userId, 'name' => 'Wishlist'],
-            [
+        $savingsGoal = SavingsGoal::where('name', 'Wishlist')
+            ->where(function ($q) use ($userId) {
+                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
+                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
+            })
+            ->first();
+
+        if (! $savingsGoal) {
+            $savingsGoal = SavingsGoal::create([
+                'name' => 'Wishlist',
                 'target_amount' => 0,
                 'current_amount' => 0,
                 'status' => 'active',
-            ]
-        );
+            ]);
+        }
+
+        return $savingsGoal;
     }
 
     public function deductSavingsGoalAmount(string $savingsGoalId, string $userId, float $amount): void
     {
         $savingsGoal = SavingsGoal::where('id', $savingsGoalId)
-            ->where('user_id', $userId)
+            ->where(function ($q) use ($userId) {
+                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
+                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
+            })
             ->lockForUpdate()
             ->first();
 
