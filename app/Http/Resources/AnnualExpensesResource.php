@@ -15,7 +15,7 @@ class AnnualExpensesResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'year'=> $this->resource['year'],
+            'year' => $this->resource['year'],
             'total_expense' => $this->resource['total_expense'],
             'monthly_expenses' => $this->resource['monthly_expenses'],
         ];

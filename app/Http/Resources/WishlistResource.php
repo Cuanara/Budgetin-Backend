@@ -51,4 +51,3 @@ class WishlistResource extends JsonResource
         ];
     }
 }
-

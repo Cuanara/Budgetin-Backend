@@ -2,20 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSavingsGoalRequest;
 use App\Http\Resources\SavingsGoalResource;
 use App\Services\SavingsGoalService;
+use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 class SavingsGoalController extends Controller
 {
-    protected SavingsGoalService $savingsGoalService;
-
-    public function __construct(SavingsGoalService $savingsGoalService)
-    {
-        $this->savingsGoalService = $savingsGoalService;
-    }
+    public function __construct(
+        private SavingsGoalService $savingsGoalService
+    ) {}
 
     #[OA\Get(
         path: '/api/savings-goals',
@@ -34,14 +33,14 @@ class SavingsGoalController extends Controller
             ),
         ]
     )]
-    public function index()
+    public function index(): JsonResponse
     {
         $savingsGoals = $this->savingsGoalService->getAll();
 
-        return SavingsGoalResource::collection($savingsGoals)
-            ->additional([
-                'message' => 'Data tabungan berhasil diambil.',
-            ]);
+        return ResponseHelper::success(
+            SavingsGoalResource::collection($savingsGoals),
+            'Data tabungan berhasil diambil.'
+        );
     }
 
     #[OA\Post(
@@ -92,18 +91,13 @@ class SavingsGoalController extends Controller
             ),
         ]
     )]
-    public function store(StoreSavingsGoalRequest $request)
+    public function store(StoreSavingsGoalRequest $request): JsonResponse
     {
         $savingsGoal = $this->savingsGoalService->create(
             $request->validated()
         );
 
-        return (new SavingsGoalResource($savingsGoal))
-            ->additional([
-                'message' => 'Tabungan berhasil dibuat.',
-            ])
-            ->response()
-            ->setStatusCode(201);
+        return ResponseHelper::success(new SavingsGoalResource($savingsGoal), 'Tabungan berhasil dibuat.', 201);
     }
 
     #[OA\Get(
@@ -136,14 +130,11 @@ class SavingsGoalController extends Controller
             ),
         ]
     )]
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
         $savingsGoal = $this->savingsGoalService->getById($id);
 
-        return (new SavingsGoalResource($savingsGoal))
-            ->additional([
-                'message' => 'Detail tabungan berhasil diambil.',
-            ]);
+        return ResponseHelper::success(new SavingsGoalResource($savingsGoal), 'Detail tabungan berhasil diambil.');
     }
 
     #[OA\Put(
@@ -190,7 +181,7 @@ class SavingsGoalController extends Controller
         ),
         responses: [
             new OA\Response(
-                response: 200,
+                response: 201,
                 description: 'Tabungan berhasil diperbarui.'
             ),
             new OA\Response(
@@ -247,7 +238,7 @@ class SavingsGoalController extends Controller
         ),
         responses: [
             new OA\Response(
-                response: 200,
+                response: 201,
                 description: 'Tabungan berhasil diperbarui.'
             ),
             new OA\Response(
@@ -260,17 +251,14 @@ class SavingsGoalController extends Controller
             ),
         ]
     )]
-    public function update(StoreSavingsGoalRequest $request, string $id)
+    public function update(StoreSavingsGoalRequest $request, string $id): JsonResponse
     {
         $savingsGoal = $this->savingsGoalService->update(
             $id,
             $request->validated()
         );
 
-        return (new SavingsGoalResource($savingsGoal))
-            ->additional([
-                'message' => 'Tabungan berhasil diperbarui.',
-            ]);
+        return ResponseHelper::success(new SavingsGoalResource($savingsGoal), 'Tabungan berhasil diperbarui.', 201);
     }
 
     #[OA\Delete(
@@ -303,10 +291,10 @@ class SavingsGoalController extends Controller
             ),
         ]
     )]
-    public function destroy(string $id)
+    public function destroy(string $id): JsonResponse
     {
         $this->savingsGoalService->delete($id);
 
-        return response()->noContent();
+        return ResponseHelper::success(null, 'Tabungan berhasil dihapus.', 204);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Transaction extends Model
@@ -14,7 +15,6 @@ class Transaction extends Model
     protected $table = 'transactions';
 
     protected $fillable = [
-        'user_id',
         'wallet_id',
         'category_id',
         'type',
@@ -52,11 +52,20 @@ class Transaction extends Model
     }
 
     /**
-     * @return BelongsTo<User, $this>
+     * Pemilik transaksi = pemilik wallet.
+     *
+     * @return HasOneThrough<User, Wallet, $this>
      */
-    public function user(): BelongsTo
+    public function user(): HasOneThrough
     {
-        return $this->belongsTo(User::class);
+        return $this->hasOneThrough(
+            User::class,
+            Wallet::class,
+            'id',        // wallets.id
+            'id',        // users.id
+            'wallet_id', // transactions.wallet_id
+            'user_id'    // wallets.user_id
+        );
     }
 
     /**

@@ -30,4 +30,3 @@ class UnarchiveWishlistRequest extends FormRequest
         ];
     }
 }
-

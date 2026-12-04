@@ -32,4 +32,3 @@ class IndexWishlistRequest extends FormRequest
         ];
     }
 }
-

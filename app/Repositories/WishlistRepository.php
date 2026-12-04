@@ -154,7 +154,6 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
         return $deleted;
     }
 
-
     /**
      * Iterasi wishlist berstatus delayed yang masa tundanya sudah habis.
      */
