@@ -71,7 +71,7 @@ class UserController extends Controller
                 description: 'Berhasil menghapus user',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Berhasil menghapus user'),
                         new OA\Property(property: 'data', type: 'object', nullable: true, example: null),
                     ]
@@ -82,7 +82,8 @@ class UserController extends Controller
                 description: 'Belum login / token tidak valid',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
+                        new OA\Property(property: 'status', type: 'string', example: 'error'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Sesi berakhir, silakan login kembali'),
                     ]
                 )
             ),
@@ -91,7 +92,7 @@ class UserController extends Controller
                 description: 'Akun tidak sesuai dengan yang login',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'status', type: 'string', example: 'error'),
                         new OA\Property(property: 'message', type: 'string', example: 'Akun tidak sesuai dengan yang login'),
                     ]
                 )
@@ -101,7 +102,7 @@ class UserController extends Controller
                 description: 'Terjadi kesalahan pada server',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'status', type: 'string', example: 'error'),
                         new OA\Property(property: 'message', type: 'string', example: 'Terjadi kesalahan pada server'),
                     ]
                 )
@@ -149,18 +150,32 @@ class UserController extends Controller
                 description: 'Berhasil menambahkan token device',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Berhasil menambahkan token device'),
                         new OA\Property(property: 'data', type: 'object', nullable: true, example: null),
                     ]
                 )
             ),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
-                ]
-            )),
-            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
+            new OA\Response(
+                response: 401,
+                description: 'Belum login / token tidak valid',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'error'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Sesi berakhir, silakan login kembali'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'error'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Terjadi kesalahan pada server'),
+                    ]
+                )
+            ),
         ]
     )]
     public function addTokenDevice(TokenDeviceRequest $request): JsonResponse

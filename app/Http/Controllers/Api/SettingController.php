@@ -25,31 +25,35 @@ class SettingController extends Controller
     {
         $setting = $this->settingService->create($request->user(), $request->validated());
 
-        return (new SettingResource($setting))
-            ->additional(['message' => 'Pengaturan notifikasi berhasil dibuat.'])
-            ->response()
-            ->setStatusCode(201);
+         return ResponseHelper::success(
+            new SettingResource($setting),
+            'Pengaturan notifikasi berhasil dibuat.',
+        201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Setting $setting): SettingResource
+    public function show(Setting $setting): JsonResponse
     {
         Gate::authorize('view', $setting);
 
-        return new SettingResource($setting);
+        return ResponseHelper::success(
+            new SettingResource($setting),
+            'Pengaturan notifikasi berhasil diambil.'
+        );
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateSettingRequest $request, Setting $setting): SettingResource
+   public function update(UpdateSettingRequest $request, Setting $setting): JsonResponse
     {
         $setting = $this->settingService->update($setting, $request->validated());
 
-        return (new SettingResource($setting))
-            ->additional(['message' => 'Pengaturan notifikasi berhasil diperbarui.']);
+        return ResponseHelper::success(new SettingResource($setting),
+        'Pengaturan notifikasi berhasil diperbarui.'
+        );
     }
 
     /**
@@ -57,10 +61,13 @@ class SettingController extends Controller
      */
     public function destroy(Setting $setting): JsonResponse
     {
-        Gate::authorize('delete', $setting);
+            Gate::authorize('delete', $setting);
 
-        $this->settingService->delete($setting);
+            $this->settingService->delete($setting);
 
-        return ResponseHelper::success(null, 'Pengaturan berhasil dihapus');
+            return ResponseHelper::success(
+                null,
+                'Pengaturan berhasil dihapus'
+        );
     }
 }

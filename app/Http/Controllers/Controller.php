@@ -25,15 +25,20 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'ErrorResponse',
     properties: [
-        new OA\Property(property: 'success', type: 'boolean', example: false),
-        new OA\Property(property: 'message', type: 'string', example: 'Terjadi kesalahan'),
+        new OA\Property(property: 'status', type: 'string', example: 'error'),
+        new OA\Property(property: 'message', type: 'string', example: 'Terjadi kesalahan pada server'),
     ]
 )]
 #[OA\Schema(
     schema: 'ValidationErrorResponse',
     properties: [
-        new OA\Property(property: 'message', type: 'string', example: 'The given data was invalid.'),
-        new OA\Property(property: 'errors', type: 'object', example: ['per_page' => ['Jumlah data per halaman maksimal 100.']]),
+        new OA\Property(property: 'status', type: 'string', example: 'error'),
+        new OA\Property(property: 'message', type: 'string', example: 'Validasi gagal'),
+        new OA\Property(
+            property: 'errors',
+            type: 'object',
+            example: ['per_page' => ['Jumlah data per halaman maksimal 100.']]
+        ),
     ]
 )]
 
