@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSavingsDepositRequest;
 use App\Http\Resources\SavingsDepositResource;
 use App\Services\SavingsDepositService;
+use App\Helpers\ResponseHelper;
 use OpenApi\Attributes as OA;
 
 class SavingsDepositController extends Controller
@@ -51,11 +52,11 @@ class SavingsDepositController extends Controller
     {
         $deposits = $this->savingsDepositService->getAllBySavingsGoal($savingsGoalId);
 
-        return SavingsDepositResource::collection($deposits)
-            ->additional([
-                'message' => 'Riwayat setoran berhasil diambil.',
-            ]);
-    }
+        return ResponseHelper::success(
+            SavingsDepositResource::collection($deposits),
+            'Riwayat setoran berhasil diambil',
+        );
+        }
 
     #[OA\Post(
         path: '/api/savings-goals/{savingsGoalId}/deposits',
@@ -126,20 +127,19 @@ class SavingsDepositController extends Controller
             ),
         ]
     )]
-    public function store(
-        StoreSavingsDepositRequest $request,
-        string $savingsGoalId
-    ) {
-        $deposit = $this->savingsDepositService->create(
-            $savingsGoalId,
-            $request->validated()
-        );
+        public function store(
+            StoreSavingsDepositRequest $request,
+            string $savingsGoalId
+        ) {
+            $deposit = $this->savingsDepositService->create(
+                $savingsGoalId,
+                $request->validated()
+            );
 
-        return (new SavingsDepositResource($deposit))
-            ->additional([
-                'message' => 'Setoran tabungan berhasil disimpan.',
-            ])
-            ->response()
-            ->setStatusCode(201);
-    }
-}
+            return ResponseHelper::success(
+                new SavingsDepositResource($deposit),
+                'Setoran tabungan berhasil disimpan.',
+                201
+            );
+            }
+        }

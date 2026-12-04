@@ -67,8 +67,21 @@ class TransactionController extends Controller
                     ]
                 )
             ),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
-            new OA\Response(response: 422, description: 'Validasi gagal', content: new OA\JsonContent),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validasi gagal',
+                ref: '#/components/schemas/ValidationErrorResponse'
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
         ]
     )]
     public function store(StoreTransactionRequest $request): JsonResponse
@@ -132,8 +145,16 @@ class TransactionController extends Controller
                     ]
                 )
             ),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
-            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
         ]
     )]
     public function index(Request $request): JsonResponse

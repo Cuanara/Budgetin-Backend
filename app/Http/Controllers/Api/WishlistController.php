@@ -54,13 +54,13 @@ class WishlistController extends Controller
 
         $result = $this->wishlistService->getAll($tab, $sort);
 
-        return WishlistResource::collection($result['items'])
-            ->additional([
-                'total_wishlist_savings' => $result['total_wishlist_savings'],
-                'message' => 'Data wishlist berhasil diambil.',
-            ])
-            ->response()
-            ->setStatusCode(200);
+        return ResponseHelper::success(
+        [
+            'items' => WishlistResource::collection($result['items']),
+            'total_wishlist_savings' => $result['total_wishlist_savings'],
+        ],
+            'Data wishlist berhasil diambil.'
+    );
     }
 
     #[OA\Post(
@@ -92,12 +92,11 @@ class WishlistController extends Controller
     {
         $wishlist = $this->wishlistService->create($request->validated());
 
-        return (new WishlistResource($wishlist))
-            ->additional([
-                'message' => 'Wishlist berhasil ditambahkan.',
-            ])
-            ->response()
-            ->setStatusCode(201);
+            return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            'Wishlist berhasil ditambahkan.',
+            201
+        );
     }
 
     #[OA\Get(
@@ -118,12 +117,10 @@ class WishlistController extends Controller
     {
         $wishlist = $this->wishlistService->getById($id);
 
-        return (new WishlistResource($wishlist))
-            ->additional([
-                'message' => 'Detail wishlist berhasil diambil.',
-            ])
-            ->response()
-            ->setStatusCode(200);
+        return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            'Detail wishlist berhasil diambil.'
+        );
     }
 
     #[OA\Delete(
@@ -167,12 +164,10 @@ class WishlistController extends Controller
     {
         $wishlist = $this->wishlistService->archive($id);
 
-        return (new WishlistResource($wishlist))
-            ->additional([
-                'message' => 'Wishlist berhasil diarsipkan.',
-            ])
-            ->response()
-            ->setStatusCode(200);
+        return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            'Wishlist berhasil diarsipkan.'
+        );
     }
 
     #[OA\Post(
@@ -204,12 +199,10 @@ class WishlistController extends Controller
         $delayDays = $request->validated('delay_days') !== null ? (int) $request->validated('delay_days') : null;
         $wishlist = $this->wishlistService->unarchive($id, $delayDays);
 
-        return (new WishlistResource($wishlist))
-            ->additional([
-                'message' => 'Wishlist berhasil diaktifkan kembali.',
-            ])
-            ->response()
-            ->setStatusCode(200);
+        return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            'Wishlist berhasil diaktifkan kembali.'
+        );
     }
 
     #[OA\Post(
@@ -241,13 +234,11 @@ class WishlistController extends Controller
     {
         $wishlist = $this->wishlistService->confirmPurchase($id, (bool) $request->validated('purchased'));
 
-        return (new WishlistResource($wishlist))
-            ->additional([
-                'message' => $request->validated('purchased')
-                    ? 'Pembelian wishlist berhasil dikonfirmasi.'
-                    : 'Wishlist dipindahkan ke arsip.',
-            ])
-            ->response()
-            ->setStatusCode(200);
+        return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            $request->validated('purchased')
+                ? 'Pembelian wishlist berhasil dikonfirmasi.'
+                : 'Wishlist dipindahkan ke arsip.'
+        );
     }
 }

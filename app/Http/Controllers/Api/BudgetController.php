@@ -26,7 +26,6 @@ class BudgetController extends Controller
         description: 'Mengembalikan data budget, total pemasukan, alokasi kategori, persentase diagram, dan nominal terpakai untuk bulan yang dipilih.',
         tags: ['Budget'],
         security: [['bearerAuth' => []]],
-
         responses: [
             new OA\Response(
                 response: 200,
@@ -68,8 +67,16 @@ class BudgetController extends Controller
                     ]
                 )
             ),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
-            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
         ]
     )]
     public function index(): JsonResponse
@@ -90,7 +97,6 @@ class BudgetController extends Controller
 
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
-
     }
 
     #[OA\Post(
@@ -115,10 +121,32 @@ class BudgetController extends Controller
             )
         ),
         responses: [
-            new OA\Response(response: 201, description: 'Kategori budget berhasil ditambahkan', content: new OA\JsonContent),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
-            new OA\Response(response: 422, description: 'Validasi gagal atau alokasi melebihi 100%', content: new OA\JsonContent),
-            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+            new OA\Response(
+                response: 201,
+                description: 'Kategori budget berhasil ditambahkan',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Kategori budget berhasil ditambahkan'),
+                        new OA\Property(property: 'data', type: 'object'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validasi gagal atau alokasi melebihi 100%',
+                content: new OA\JsonContent(ref: '#/components/schemas/ValidationErrorResponse')
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
         ]
     )]
     public function storeAllocation(StoreBudgetAllocationRequest $request): JsonResponse
@@ -139,7 +167,6 @@ class BudgetController extends Controller
 
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
-
     }
 
     #[OA\Delete(
@@ -148,13 +175,41 @@ class BudgetController extends Controller
         tags: ['Budget'],
         security: [['bearerAuth' => []]],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID alokasi budget', schema: new OA\Schema(type: 'string', format: 'uuid')),
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                description: 'ID alokasi budget',
+                schema: new OA\Schema(type: 'string', format: 'uuid')
+            ),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Alokasi kategori budget berhasil dihapus', content: new OA\JsonContent),
-            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
-            new OA\Response(response: 404, description: 'Data tidak ditemukan', content: new OA\JsonContent),
-            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+            new OA\Response(
+                response: 200,
+                description: 'Alokasi kategori budget berhasil dihapus',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Alokasi kategori budget berhasil dihapus'),
+                        new OA\Property(property: 'data', type: 'object', nullable: true, example: null),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Data tidak ditemukan',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')
+            ),
         ]
     )]
     public function destroyAllocation(string $id): JsonResponse
@@ -171,6 +226,5 @@ class BudgetController extends Controller
 
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
-
     }
 }
