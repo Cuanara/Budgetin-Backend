@@ -57,13 +57,13 @@ class WishlistService
     /**
      * @return array{items: \Illuminate\Database\Eloquent\Collection<int, Wishlist>, total_wishlist_savings: float}
      */
-    public function getAll(?string $tab = null, ?string $sort = null): array
+    public function getAll(?string $tab = null, ?string $sort = null, ?string $category = null): array
     {
         $userId = (string) Auth::guard('api')->id();
 
         $this->wishlistRepository->syncExpiredWishlistsForUser($userId);
 
-        $wishlists = $this->wishlistRepository->getAllByUser($userId, $tab, $sort);
+        $wishlists = $this->wishlistRepository->getAllByUser($userId, $tab, $sort, $category);
         $totalWishlistSavings = $this->wishlistRepository->getTotalSavedAmountByUser($userId);
 
         return [
@@ -94,6 +94,11 @@ class WishlistService
                 $wishlistGoal = $this->wishlistRepository->findOrCreateWishlistSavingsGoal($userId);
                 $data['savings_goal_id'] = $wishlistGoal->id;
             }
+
+            if (! isset($data['price']) && isset($data['target_budget'])) {
+                $data['price'] = $data['target_budget'];
+            }
+            unset($data['target_budget']);
 
             $data['user_id'] = $userId;
             $data['saved_amount'] = 0;

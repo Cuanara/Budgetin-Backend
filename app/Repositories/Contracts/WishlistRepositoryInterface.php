@@ -12,7 +12,10 @@ use Illuminate\Database\Eloquent\Collection;
  */
 interface WishlistRepositoryInterface extends BaseRepositoryInterface
 {
-    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null): Collection;
+    /**
+     * @return Collection<int, Wishlist>
+     */
+    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null, ?string $category = null): Collection;
 
     public function getTotalSavedAmountByUser(string $userId): float;
 
@@ -24,6 +27,9 @@ interface WishlistRepositoryInterface extends BaseRepositoryInterface
 
     public function create(array $data): Wishlist;
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function updateWishlist(Wishlist $wishlist, array $data): Wishlist;
 
     public function deleteWishlist(Wishlist $wishlist): bool;

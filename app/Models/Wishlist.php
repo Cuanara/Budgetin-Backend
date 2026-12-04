@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Wishlist extends Model
 {
+    /** @use HasFactory<\Illuminate\Database\Eloquent\Factories\Factory<self>> */
     use HasFactory, HasUuids, SoftDeletes;
 
     protected $table = 'wishlists';
@@ -18,6 +19,7 @@ class Wishlist extends Model
         'user_id',
         'savings_goal_id',
         'item_name',
+        'category',
         'purchase_url',
         'price',
         'saved_amount',
@@ -41,11 +43,17 @@ class Wishlist extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<SavingsGoal, $this>
+     */
     public function savingsGoal(): BelongsTo
     {
         return $this->belongsTo(SavingsGoal::class);

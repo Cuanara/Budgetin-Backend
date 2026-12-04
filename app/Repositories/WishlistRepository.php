@@ -40,7 +40,10 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
         }
     }
 
-    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null): Collection
+    /**
+     * @return Collection<int, Wishlist>
+     */
+    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null, ?string $category = null): Collection
     {
         $query = Wishlist::where('user_id', $userId);
 
@@ -50,6 +53,10 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
             $query->where('status', 'archived');
         } elseif ($tab === 'bought') {
             $query->where('status', 'bought');
+        }
+
+        if ($category !== null) {
+            $query->where('category', $category);
         }
 
         match ($sort) {
@@ -89,6 +96,9 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
         return Wishlist::create($data);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function updateWishlist(Wishlist $wishlist, array $data): Wishlist
     {
         $wishlist->update($data);
