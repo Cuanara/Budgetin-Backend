@@ -737,6 +737,174 @@
                 ]
             }
         },
+        "/api/budgets/rollover/check": {
+            "get": {
+                "tags": [
+                    "Budget"
+                ],
+                "summary": "Cek sisa budget bulan sebelumnya untuk pop-up rollover",
+                "description": "Mengecek apakah budget bulan sebelumnya masih memiliki sisa yang belum dialokasikan, serta mengembalikan total budget, total terpakai, sisa budget, dan daftar opsi target tabungan.",
+                "operationId": "f63fba7f129c3f751b2ff97db92aad2c",
+                "parameters": [
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "description": "Opsional: bulan sumber (1-12, default bulan lalu)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "description": "Opsional: tahun sumber (default tahun bulan lalu)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Status rollover budget berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/budgets/rollover": {
+            "post": {
+                "tags": [
+                    "Budget"
+                ],
+                "summary": "Alokasikan sisa budget bulan sebelumnya (Rollover)",
+                "description": "Memindahkan sisa budget bulan sebelumnya ke Budget Bulan Depan, Tabungan, Wishlist, Dana Darurat, atau melewati (skip).",
+                "operationId": "869b533d6d72f0bb3910362be15b97dc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "target_type"
+                                ],
+                                "properties": {
+                                    "source_month": {
+                                        "type": "integer",
+                                        "example": 11,
+                                        "nullable": true
+                                    },
+                                    "source_year": {
+                                        "type": "integer",
+                                        "example": 2026,
+                                        "nullable": true
+                                    },
+                                    "target_type": {
+                                        "type": "string",
+                                        "example": "next_month_budget",
+                                        "enum": [
+                                            "next_month_budget",
+                                            "savings_goal",
+                                            "wishlist",
+                                            "emergency_fund",
+                                            "skip"
+                                        ]
+                                    },
+                                    "savings_goal_id": {
+                                        "description": "Opsional: ID target tabungan jika memilih target_type savings_goal / wishlist / emergency_fund",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "wishlist_id": {
+                                        "description": "Opsional: ID item wishlist jika memilih target_type wishlist",
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sisa budget berhasil dialokasikan",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data budget atau target tabungan tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Sisa budget sudah dialokasikan atau tidak mencukupi",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/dashboard": {
             "get": {
                 "tags": [
@@ -2199,6 +2367,19 @@
                                 "progress_desc"
                             ]
                         }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Filter kategori wishlist",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Barang",
+                                "Non Barang"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -2229,28 +2410,47 @@
                             "schema": {
                                 "required": [
                                     "item_name",
+                                    "category",
                                     "price"
                                 ],
                                 "properties": {
                                     "item_name": {
                                         "type": "string",
-                                        "example": "Headphone Nirkabel",
+                                        "example": "Sepatu lari",
                                         "maxLength": 200
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "example": "Barang",
+                                        "enum": [
+                                            "Barang",
+                                            "Non Barang"
+                                        ]
                                     },
                                     "purchase_url": {
                                         "type": "string",
-                                        "example": "https://tokopedia.com/contoh-produk",
+                                        "example": "tokopedia.com/headphone-nirkabel",
                                         "nullable": true
                                     },
                                     "price": {
+                                        "description": "Target Budget (wajib, atau gunakan alias target_budget)",
                                         "type": "number",
                                         "format": "float",
-                                        "example": 1200000
+                                        "example": 8000000
+                                    },
+                                    "target_budget": {
+                                        "description": "Alias opsional untuk Target Budget jika tidak mengirim price",
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 8000000,
+                                        "nullable": true
                                     },
                                     "delay_days": {
+                                        "description": "Masa tunda minimal 7 hari (default 7)",
                                         "type": "integer",
                                         "example": 7,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "minimum": 7
                                     },
                                     "notes": {
                                         "type": "string",

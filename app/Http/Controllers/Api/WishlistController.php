@@ -40,6 +40,13 @@ class WishlistController extends Controller
                 description: 'Pengurutan daftar wishlist',
                 schema: new OA\Schema(type: 'string', enum: ['latest', 'oldest', 'price_asc', 'price_desc', 'delay_asc', 'delay_desc', 'progress_desc'])
             ),
+            new OA\Parameter(
+                name: 'category',
+                in: 'query',
+                required: false,
+                description: 'Filter kategori wishlist',
+                schema: new OA\Schema(type: 'string', enum: ['Barang', 'Non Barang'])
+            ),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Data wishlist berhasil diambil.'),
@@ -51,8 +58,9 @@ class WishlistController extends Controller
         $validated = $request->validated();
         $tab = $validated['tab'] ?? null;
         $sort = $validated['sort'] ?? null;
+        $category = $validated['category'] ?? null;
 
-        $result = $this->wishlistService->getAll($tab, $sort);
+        $result = $this->wishlistService->getAll($tab, $sort, $category);
 
         return WishlistResource::collection($result['items'])
             ->additional([
@@ -72,12 +80,14 @@ class WishlistController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['item_name', 'price'],
+                required: ['item_name', 'category', 'price'],
                 properties: [
-                    new OA\Property(property: 'item_name', type: 'string', maxLength: 200, example: 'Headphone Nirkabel'),
-                    new OA\Property(property: 'purchase_url', type: 'string', nullable: true, example: 'https://tokopedia.com/contoh-produk'),
-                    new OA\Property(property: 'price', type: 'number', format: 'float', example: 1200000),
-                    new OA\Property(property: 'delay_days', type: 'integer', nullable: true, example: 7),
+                    new OA\Property(property: 'item_name', type: 'string', maxLength: 200, example: 'Sepatu lari'),
+                    new OA\Property(property: 'category', type: 'string', enum: ['Barang', 'Non Barang'], example: 'Barang'),
+                    new OA\Property(property: 'purchase_url', type: 'string', nullable: true, example: 'tokopedia.com/headphone-nirkabel'),
+                    new OA\Property(property: 'price', type: 'number', format: 'float', example: 8000000, description: 'Target Budget (wajib, atau gunakan alias target_budget)'),
+                    new OA\Property(property: 'target_budget', type: 'number', format: 'float', nullable: true, example: 8000000, description: 'Alias opsional untuk Target Budget jika tidak mengirim price'),
+                    new OA\Property(property: 'delay_days', type: 'integer', minimum: 7, nullable: true, example: 7, description: 'Masa tunda minimal 7 hari (default 7)'),
                     new OA\Property(property: 'notes', type: 'string', nullable: true, example: 'Tunggu gajian bulan depan'),
                 ]
             )

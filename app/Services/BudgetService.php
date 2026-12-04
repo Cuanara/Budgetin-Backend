@@ -4,8 +4,13 @@ namespace App\Services;
 
 use App\Models\Budget;
 use App\Models\BudgetAllocation;
+use App\Notifications\BudgetRolloverReminder;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
+use Carbon\Carbon;
 
+/**
+ * @extends BaseService<Budget>
+ */
 class BudgetService extends BaseService
 {
     public function __construct(
@@ -22,6 +27,9 @@ class BudgetService extends BaseService
         return $this->budgetRepository->getBudgetWithAllocations($userId, $month, $year);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function addAllocation(string $userId, array $data): BudgetAllocation
     {
         return $this->budgetRepository->addAllocation($userId, $data);
@@ -32,13 +40,51 @@ class BudgetService extends BaseService
         return $this->budgetRepository->deleteAllocation($userId, $allocationId);
     }
 
-    public function checkRollover(string $userId, ?int $month = null, ?int $year = null): bool
+    /**
+     * @return array<string, mixed>
+     */
+    public function checkRollover(string $userId, ?int $month = null, ?int $year = null): array
     {
         return $this->budgetRepository->checkRollover($userId, $month, $year);
     }
 
-    public function processRollover(string $userId, array $data): Budget
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function processRollover(string $userId, array $data): array
     {
         return $this->budgetRepository->processRollover($userId, $data);
+    }
+
+    public function notifyPendingRollovers(?int $month = null, ?int $year = null): int
+    {
+        $prevDate = ($month && $year)
+            ? Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta')
+            : Carbon::now('Asia/Jakarta')->startOfMonth()->subMonth();
+
+        $prevMonth = (int) $prevDate->month;
+        $prevYear = (int) $prevDate->year;
+
+        $budgets = $this->budgetRepository->getUnprocessedRolloverBudgets($prevMonth, $prevYear);
+        $sent = 0;
+
+        foreach ($budgets as $budget) {
+            if (! $budget->user) {
+                continue;
+            }
+
+            $totalSpent = $this->budgetRepository->getMonthlySpentTotal((string) $budget->user_id, $prevMonth, $prevYear);
+            $remaining = max(0.0, (float) $budget->total_income - $totalSpent);
+
+            if ($remaining <= 0) {
+                continue;
+            }
+
+            $budget->user->notify(new BudgetRolloverReminder($budget, $remaining));
+            $sent++;
+        }
+
+        return $sent;
     }
 }
