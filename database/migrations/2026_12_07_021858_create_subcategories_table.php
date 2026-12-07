@@ -8,20 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('subcategories', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+        if (!Schema::hasTable('subcategories')) {
+            Schema::create('subcategories', function (Blueprint $table) {
+                $table->uuid('id')->primary();
 
-            $table->foreignUuid('category_id')
-                ->constrained('categories')
-                ->cascadeOnDelete();
+                $table->foreignUuid('category_id')
+                    ->constrained('categories');
 
-            $table->string('name', 100);
+                $table->string('name', 100);
 
-            $table->softDeletes();
-            $table->timestamps();
+                $table->softDeletes();
+                $table->timestamps();
 
-            $table->unique(['category_id', 'name']);
-        });
+                $table->unique(['category_id', 'name']);
+            });
+        }
     }
 
     public function down(): void
