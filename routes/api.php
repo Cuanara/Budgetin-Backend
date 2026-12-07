@@ -55,6 +55,7 @@ Route::middleware('auth:api')->group(function () {
         Route::post('/allocations', [BudgetController::class, 'storeAllocation']);
         Route::delete('/allocations/{id}', [BudgetController::class, 'destroyAllocation']);
         Route::get('/rollover/check', [BudgetController::class, 'checkRollover']);
+        Route::get('/rollover/history', [BudgetController::class, 'rolloverHistory']);
         Route::post('/rollover', [BudgetController::class, 'processRollover']);
     });
 

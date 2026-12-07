@@ -41,4 +41,11 @@ interface BudgetRepositoryInterface extends BaseRepositoryInterface
     public function getUnprocessedRolloverBudgets(int $month, int $year): \Illuminate\Database\Eloquent\Collection;
 
     public function getMonthlySpentTotal(string $userId, int $month, int $year): float;
+
+    /**
+     * Get rollover history for the user.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRolloverHistory(string $userId): array;
 }

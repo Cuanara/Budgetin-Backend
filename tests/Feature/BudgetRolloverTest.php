@@ -401,4 +401,39 @@ class BudgetRolloverTest extends TestCase
             'saved_amount' => 1000000,
         ]);
     }
+
+    public function test_emergency_fund_and_rollover_history_endpoint(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 08:00:00', 'Asia/Jakarta'));
+
+        Budget::create([
+            'user_id' => $this->user->id,
+            'month' => 11,
+            'year' => 2026,
+            'total_income' => 3000000,
+        ]);
+
+        Transaction::create([
+            'wallet_id' => $this->wallet->id,
+            'category_id' => $this->category->id,
+            'type' => 'expense',
+            'amount' => 2500000,
+            'transaction_date' => '2026-11-20',
+        ]);
+
+        $this->postJson('/api/budgets/rollover', [
+            'target_type' => 'emergency_fund',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.target_name', 'Dana Darurat')
+            ->assertJsonPath('data.allocated_amount', 500000);
+
+        $this->getJson('/api/budgets/rollover/history')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.month', 11)
+            ->assertJsonPath('data.0.year', 2026)
+            ->assertJsonPath('data.0.month_name', 'November')
+            ->assertJsonPath('data.0.rollover_amount', 500000)
+            ->assertJsonPath('data.0.rollover_target', 'emergency_fund');
+    }
 }

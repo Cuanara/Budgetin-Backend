@@ -57,6 +57,14 @@ class BudgetService extends BaseService
         return $this->budgetRepository->processRollover($userId, $data);
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRolloverHistory(string $userId): array
+    {
+        return $this->budgetRepository->getRolloverHistory($userId);
+    }
+
     public function notifyPendingRollovers(?int $month = null, ?int $year = null): int
     {
         $prevDate = ($month && $year)

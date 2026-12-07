@@ -508,4 +508,34 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             ];
         });
     }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRolloverHistory(string $userId): array
+    {
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        return Budget::where('user_id', $userId)
+            ->whereNotNull('rollover_processed_at')
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->get()
+            ->map(fn (Budget $budget) => [
+                'id' => $budget->id,
+                'month' => (int) $budget->month,
+                'year' => (int) $budget->year,
+                'month_name' => $monthNames[(int) $budget->month] ?? (string) $budget->month,
+                'total_budget' => (float) $budget->total_income,
+                'rollover_amount' => (float) $budget->rollover_amount,
+                'rollover_target' => $budget->rollover_target,
+                'rollover_processed_at' => $budget->rollover_processed_at?->toISOString(),
+            ])
+            ->values()
+            ->all();
+    }
 }
