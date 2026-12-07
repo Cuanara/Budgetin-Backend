@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Budget extends Model
 {
+    /** @use HasFactory<\Illuminate\Database\Eloquent\Factories\Factory<self>> */
     use HasFactory, HasUuids, SoftDeletes;
 
     protected $table = 'budgets';
@@ -20,6 +21,9 @@ class Budget extends Model
         'month',
         'year',
         'total_income',
+        'rollover_processed_at',
+        'rollover_target',
+        'rollover_amount',
     ];
 
     protected function casts(): array
@@ -28,14 +32,22 @@ class Budget extends Model
             'month' => 'integer',
             'year' => 'integer',
             'total_income' => 'decimal:2',
+            'rollover_processed_at' => 'datetime',
+            'rollover_amount' => 'decimal:2',
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<BudgetAllocation, $this>
+     */
     public function allocations(): HasMany
     {
         return $this->hasMany(BudgetAllocation::class);

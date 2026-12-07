@@ -29,6 +29,7 @@ class WishlistFeatureTest extends TestCase
 
         $response = $this->postJson('/api/wishlists', [
             'item_name' => 'Keyboard Mechanical',
+            'category' => 'Barang',
             'purchase_url' => 'https://tokopedia.com/keyboard',
             'price' => 1000000,
             'delay_days' => 14,
@@ -37,13 +38,15 @@ class WishlistFeatureTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('data.item_name', 'Keyboard Mechanical')
+            ->assertJsonPath('data.category', 'Barang')
+            ->assertJsonPath('data.target_budget', 1000000)
             ->assertJsonPath('data.status', 'delayed')
             ->assertJsonPath('data.delay_days', 14)
             ->assertJsonPath('data.delay_until', '2026-11-15')
             ->assertJsonPath('data.remaining_days', 14);
 
         $this->assertDatabaseHas('savings_goals', [
-            'user_id' => $this->user->id,
+            'id' => $response->json('data.savings_goal_id'),
             'name' => 'Wishlist',
             'status' => 'active',
         ]);
@@ -53,6 +56,7 @@ class WishlistFeatureTest extends TestCase
     {
         $createResponse = $this->postJson('/api/wishlists', [
             'item_name' => 'Monitor 27 Inch',
+            'category' => 'Barang',
             'price' => 2000000,
             'delay_days' => 7,
         ])->assertStatus(201);
@@ -91,6 +95,7 @@ class WishlistFeatureTest extends TestCase
 
         $createResponse = $this->postJson('/api/wishlists', [
             'item_name' => 'Mouse Wireless',
+            'category' => 'Barang',
             'price' => 500000,
             'delay_days' => 14,
         ])->assertStatus(201);
@@ -127,6 +132,7 @@ class WishlistFeatureTest extends TestCase
 
         $createResponse = $this->postJson('/api/wishlists', [
             'item_name' => 'Kamera Mirrorless',
+            'category' => 'Barang',
             'price' => 5000000,
             'delay_days' => 10,
         ])->assertStatus(201);
@@ -162,6 +168,7 @@ class WishlistFeatureTest extends TestCase
 
         $w1 = $this->postJson('/api/wishlists', [
             'item_name' => 'Headphone',
+            'category' => 'Barang',
             'purchase_url' => 'https://tokopedia.com/headphone',
             'price' => 1000000,
             'delay_days' => 7,
@@ -169,6 +176,7 @@ class WishlistFeatureTest extends TestCase
 
         $w2 = $this->postJson('/api/wishlists', [
             'item_name' => 'Sepatu Lari',
+            'category' => 'Barang',
             'price' => 800000,
             'delay_days' => 7,
         ])->assertStatus(201)->json('data');
@@ -258,14 +266,16 @@ class WishlistFeatureTest extends TestCase
     {
         $this->postJson('/api/wishlists', [
             'item_name' => 'Item Mahal',
+            'category' => 'Barang',
             'price' => 2000000,
             'delay_days' => 14,
         ])->assertStatus(201);
 
         $cheap = $this->postJson('/api/wishlists', [
             'item_name' => 'Item Murah',
+            'category' => 'Non Barang',
             'price' => 100000,
-            'delay_days' => 3,
+            'delay_days' => 7,
         ])->assertStatus(201)->json('data');
 
         $this->getJson('/api/wishlists?tab=active&sort=price_asc')
@@ -279,5 +289,30 @@ class WishlistFeatureTest extends TestCase
 
         $this->postJson("/api/wishlists/{$cheap['id']}/archive")
             ->assertStatus(404);
+    }
+
+    public function test_category_target_budget_and_minimum_delay_validation(): void
+    {
+        // Masa tunda < 7 hari dan kategori invalid ditolak
+        $this->postJson('/api/wishlists', [
+            'item_name' => 'Liburan',
+            'category' => 'Invalid',
+            'target_budget' => 8000000,
+            'delay_days' => 3,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['category', 'delay_days']);
+
+        // target_budget alias + Non Barang + purchase_url tanpa https:// diterima
+        $this->postJson('/api/wishlists', [
+            'item_name' => 'Kursus UI/UX',
+            'category' => 'Non Barang',
+            'purchase_url' => 'tokopedia.com/kursus-uiux',
+            'target_budget' => 8000000,
+            'delay_days' => 7,
+        ])->assertStatus(201)
+            ->assertJsonPath('data.category', 'Non Barang')
+            ->assertJsonPath('data.price', 8000000)
+            ->assertJsonPath('data.target_budget', 8000000)
+            ->assertJsonPath('data.purchase_url', 'https://tokopedia.com/kursus-uiux');
     }
 }

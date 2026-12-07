@@ -11,11 +11,15 @@ class IndexWishlistRequest extends FormRequest
         return true;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
             'tab' => ['nullable', 'string', 'in:active,archived,bought'],
             'sort' => ['nullable', 'string', 'in:latest,oldest,price_asc,price_desc,delay_asc,delay_desc,progress_desc'],
+            'category' => ['nullable', 'string', 'in:Barang,Non Barang'],
         ];
     }
 
@@ -24,6 +28,7 @@ class IndexWishlistRequest extends FormRequest
         return [
             'tab.in' => 'Filter tab harus salah satu dari: active, archived, bought.',
             'sort.in' => 'Parameter sort tidak valid.',
+            'category.in' => 'Kategori wishlist harus Barang atau Non Barang.',
         ];
     }
 }
