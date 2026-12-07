@@ -81,7 +81,7 @@ class BudgetService extends BaseService
                 continue;
             }
 
-            $budget->user->notify(new BudgetRolloverReminder($budget, $remaining));
+            $budget->user->notify(new BudgetRolloverReminder($budget, $totalSpent, $remaining));
             $sent++;
         }
 

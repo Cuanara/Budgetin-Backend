@@ -152,7 +152,14 @@ class BudgetRolloverTest extends TestCase
 
         $this->artisan('budget:check-rollover')->assertSuccessful();
 
-        Notification::assertSentTo($this->user, BudgetRolloverReminder::class);
+        Notification::assertSentTo($this->user, BudgetRolloverReminder::class, function ($notification) {
+            $data = $notification->toArray($this->user);
+
+            return ($data['month_name'] ?? null) === 'November'
+                && ($data['total_budget'] ?? null) === 3000000.0
+                && ($data['total_spent'] ?? null) === 2500000.0
+                && ($data['remaining_budget'] ?? null) === 500000.0;
+        });
 
         $goal = SavingsGoal::create([
             'name' => 'Dana Darurat',
