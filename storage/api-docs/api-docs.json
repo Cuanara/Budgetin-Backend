@@ -905,6 +905,47 @@
                 ]
             }
         },
+        "/api/budgets/rollover/history": {
+            "get": {
+                "tags": [
+                    "Budget"
+                ],
+                "summary": "Ambil riwayat alokasi sisa budget (Rollover)",
+                "description": "Mengembalikan daftar riwayat pengalokasian sisa budget bulanan yang sudah diproses.",
+                "operationId": "abb619865d75ec93841881acf2aed997",
+                "responses": {
+                    "200": {
+                        "description": "Riwayat alokasi sisa budget berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/dashboard": {
             "get": {
                 "tags": [

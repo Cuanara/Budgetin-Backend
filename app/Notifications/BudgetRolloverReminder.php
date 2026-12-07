@@ -57,14 +57,4 @@ class BudgetRolloverReminder extends BaseNotification
             'remaining_budget' => $this->remainingBudget,
         ];
     }
-
-    /**
-     * @return array{budget_id: string}
-     */
-    protected function fcmData(object $notifiable): array
-    {
-        return [
-            'budget_id' => $this->budget->id,
-        ];
-    }
 }
