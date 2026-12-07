@@ -106,7 +106,10 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
             } elseif (! empty($data['category_id'])) {
                 // whereKey()->first() selalu mengembalikan ?Category,
                 // berbeda dengan find() yang bisa mengembalikan Collection jika argumennya array.
-                $category = Category::query()->whereKey($data['category_id'])->first();
+                $category = Category::query()
+                    ->whereKey($data['category_id'])
+                    ->where('user_id', $userId)
+                    ->first();
 
                 if ($category && (stripos($category->name, 'tabung') !== false || stripos($category->name, 'saving') !== false)) {
                     $savingsGoal = SavingsGoal::where('user_id', $userId)->where('status', 'active')->lockForUpdate()->first();
