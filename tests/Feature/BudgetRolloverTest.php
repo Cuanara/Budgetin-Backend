@@ -8,12 +8,14 @@ use App\Models\SavingsDeposit;
 use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\UserDeviceToken;
 use App\Models\Wallet;
 use App\Models\Wishlist;
 use App\Notifications\BudgetRolloverReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use NotificationChannels\Fcm\FcmChannel;
 use Tests\TestCase;
 
 class BudgetRolloverTest extends TestCase
@@ -21,7 +23,9 @@ class BudgetRolloverTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Wallet $wallet;
+
     private Category $category;
 
     protected function setUp(): void
@@ -152,7 +156,14 @@ class BudgetRolloverTest extends TestCase
 
         $this->artisan('budget:check-rollover')->assertSuccessful();
 
-        Notification::assertSentTo($this->user, BudgetRolloverReminder::class);
+        Notification::assertSentTo($this->user, BudgetRolloverReminder::class, function ($notification) {
+            $data = $notification->toArray($this->user);
+
+            return ($data['month_name'] ?? null) === 'November'
+                && ($data['total_budget'] ?? null) === 3000000.0
+                && ($data['total_spent'] ?? null) === 2500000.0
+                && ($data['remaining_budget'] ?? null) === 500000.0;
+        });
 
         $goal = SavingsGoal::create([
             'name' => 'Dana Darurat',
@@ -393,5 +404,106 @@ class BudgetRolloverTest extends TestCase
             'id' => $myWishlist->id,
             'saved_amount' => 1000000,
         ]);
+    }
+
+    public function test_emergency_fund_and_rollover_history_endpoint(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 08:00:00', 'Asia/Jakarta'));
+
+        Budget::create([
+            'user_id' => $this->user->id,
+            'month' => 11,
+            'year' => 2026,
+            'total_income' => 3000000,
+        ]);
+
+        Transaction::create([
+            'wallet_id' => $this->wallet->id,
+            'category_id' => $this->category->id,
+            'type' => 'expense',
+            'amount' => 2500000,
+            'transaction_date' => '2026-11-20',
+        ]);
+
+        $this->postJson('/api/budgets/rollover', [
+            'target_type' => 'emergency_fund',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.target_name', 'Dana Darurat')
+            ->assertJsonPath('data.allocated_amount', 500000);
+
+        $this->getJson('/api/budgets/rollover/history')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.month', 11)
+            ->assertJsonPath('data.0.year', 2026)
+            ->assertJsonPath('data.0.month_name', 'November')
+            ->assertJsonPath('data.0.rollover_amount', 500000)
+            ->assertJsonPath('data.0.rollover_target', 'emergency_fund');
+    }
+
+    public function test_rollover_notification_uses_fcm_channel_when_device_token_exists_and_skips_processed_budgets(): void
+    {
+        Notification::fake();
+        $this->travelTo(Carbon::parse('2026-12-01 00:01:00', 'Asia/Jakarta'));
+
+        $budget = Budget::create([
+            'user_id' => $this->user->id,
+            'month' => 11,
+            'year' => 2026,
+            'total_income' => 3000000,
+        ]);
+
+        Transaction::create([
+            'wallet_id' => $this->wallet->id,
+            'category_id' => $this->category->id,
+            'type' => 'expense',
+            'amount' => 2500000,
+            'transaction_date' => '2026-11-20',
+        ]);
+
+        UserDeviceToken::create([
+            'user_id' => $this->user->id,
+            'token' => 'fcm-device-token-123',
+            'platform' => 'android',
+        ]);
+
+        $this->artisan('budget:check-rollover')->assertSuccessful();
+
+        Notification::assertSentTo($this->user, BudgetRolloverReminder::class, function (BudgetRolloverReminder $notification, array $channels) use ($budget) {
+            $data = $notification->toArray($this->user);
+
+            return in_array('database', $channels, true)
+                && in_array('broadcast', $channels, true)
+                && in_array(FcmChannel::class, $channels, true)
+                && $notification->databaseType($this->user) === 'budget_rollover_reminder'
+                && $notification->broadcastType() === 'budget_rollover_reminder'
+                && ($data['budget_id'] ?? null) === $budget->id
+                && ($data['month'] ?? null) === 11
+                && ($data['year'] ?? null) === 2026
+                && ($data['month_name'] ?? null) === 'November'
+                && ($data['total_budget'] ?? null) === 3000000.0
+                && ($data['total_spent'] ?? null) === 2500000.0
+                && ($data['remaining_budget'] ?? null) === 500000.0;
+        });
+
+        // Jika command dijalankan dua kali sebelum alokasi selesai, notifikasi tidak dikirim berulang kali
+        $this->artisan('budget:check-rollover')->assertSuccessful();
+        Notification::assertSentToTimes($this->user, BudgetRolloverReminder::class, 1);
+        $this->assertNotNull($budget->fresh()->rollover_notified_at);
+
+        // Setelah alokasi selesai, pop-up tidak muncul lagi (needs_rollover = false, is_rollover_completed = true)
+        $this->postJson('/api/budgets/rollover', [
+            'target_type' => 'next_month_budget',
+        ])->assertStatus(200);
+
+        $this->getJson('/api/budgets/rollover/check')
+            ->assertStatus(200)
+            ->assertJsonPath('data.needs_rollover', false)
+            ->assertJsonPath('data.is_rollover_completed', true);
+
+        // Command tidak mengirim notifikasi lagi
+        Notification::fake();
+        $this->artisan('budget:check-rollover')->assertSuccessful();
+        Notification::assertNothingSent();
     }
 }

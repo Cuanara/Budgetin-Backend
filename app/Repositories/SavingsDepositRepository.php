@@ -21,9 +21,9 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
         string $userId
     ): SavingsGoal {
         return SavingsGoal::where(function ($q) use ($userId) {
-                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-            })
+            $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
+                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
+        })
             ->lockForUpdate()
             ->findOrFail($id);
     }

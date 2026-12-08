@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\Budget;
 use App\Models\BudgetAllocation;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * @extends BaseRepositoryInterface<Budget>
@@ -28,7 +29,7 @@ interface BudgetRepositoryInterface extends BaseRepositoryInterface
     /**
      * Process rollover allocation for remaining budget from previous month.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function processRollover(string $userId, array $data): array;
@@ -36,9 +37,18 @@ interface BudgetRepositoryInterface extends BaseRepositoryInterface
     /**
      * Get unprocessed budgets for a specific month/year for reminder notifications.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, Budget>
+     * @return Collection<int, Budget>
      */
-    public function getUnprocessedRolloverBudgets(int $month, int $year): \Illuminate\Database\Eloquent\Collection;
+    public function getUnprocessedRolloverBudgets(int $month, int $year): Collection;
+
+    public function claimRolloverNotification(string $budgetId): bool;
 
     public function getMonthlySpentTotal(string $userId, int $month, int $year): float;
+
+    /**
+     * Get rollover history for the user.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRolloverHistory(string $userId): array;
 }

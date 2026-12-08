@@ -28,7 +28,7 @@ class BudgetService extends BaseService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function addAllocation(string $userId, array $data): BudgetAllocation
     {
@@ -49,12 +49,20 @@ class BudgetService extends BaseService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function processRollover(string $userId, array $data): array
     {
         return $this->budgetRepository->processRollover($userId, $data);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRolloverHistory(string $userId): array
+    {
+        return $this->budgetRepository->getRolloverHistory($userId);
     }
 
     public function notifyPendingRollovers(?int $month = null, ?int $year = null): int
@@ -81,7 +89,11 @@ class BudgetService extends BaseService
                 continue;
             }
 
-            $budget->user->notify(new BudgetRolloverReminder($budget, $remaining));
+            if (! $this->budgetRepository->claimRolloverNotification((string) $budget->id)) {
+                continue;
+            }
+
+            $budget->user->notify(new BudgetRolloverReminder($budget, $totalSpent, $remaining));
             $sent++;
         }
 

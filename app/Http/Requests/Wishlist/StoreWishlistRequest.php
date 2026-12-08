@@ -16,7 +16,7 @@ class StoreWishlistRequest extends FormRequest
         if ($this->filled('purchase_url')) {
             $url = trim((string) $this->input('purchase_url'));
             if ($url !== '' && ! preg_match('/^https?:\/\//i', $url)) {
-                $this->merge(['purchase_url' => 'https://' . $url]);
+                $this->merge(['purchase_url' => 'https://'.$url]);
             }
         }
     }

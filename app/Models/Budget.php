@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Budget extends Model
 {
-    /** @use HasFactory<\Illuminate\Database\Eloquent\Factories\Factory<self>> */
+    /** @use HasFactory<Factory<self>> */
     use HasFactory, HasUuids, SoftDeletes;
 
     protected $table = 'budgets';
@@ -24,6 +25,7 @@ class Budget extends Model
         'rollover_processed_at',
         'rollover_target',
         'rollover_amount',
+        'rollover_notified_at',
     ];
 
     protected function casts(): array
@@ -34,6 +36,7 @@ class Budget extends Model
             'total_income' => 'decimal:2',
             'rollover_processed_at' => 'datetime',
             'rollover_amount' => 'decimal:2',
+            'rollover_notified_at' => 'datetime',
         ];
     }
 

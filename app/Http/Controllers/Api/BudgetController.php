@@ -306,4 +306,30 @@ class BudgetController extends Controller
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
     }
+
+    #[OA\Get(
+        path: '/api/budgets/rollover/history',
+        summary: 'Ambil riwayat alokasi sisa budget (Rollover)',
+        description: 'Mengembalikan daftar riwayat pengalokasian sisa budget bulanan yang sudah diproses.',
+        tags: ['Budget'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Riwayat alokasi sisa budget berhasil diambil', content: new OA\JsonContent),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server', content: new OA\JsonContent),
+        ]
+    )]
+    public function rolloverHistory(): JsonResponse
+    {
+        try {
+            $userId = (string) AuthContextHelper::userLogin()->id();
+            $history = $this->budgetService->getRolloverHistory($userId);
+
+            return ResponseHelper::success($history, 'Riwayat alokasi sisa budget berhasil diambil');
+        } catch (\Throwable $e) {
+            Log::error('Error saat mengambil riwayat rollover budget: '.$e->getMessage(), ['exception' => $e]);
+
+            return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+        }
+    }
 }
