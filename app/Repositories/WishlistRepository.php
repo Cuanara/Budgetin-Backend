@@ -97,7 +97,7 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function updateWishlist(Wishlist $wishlist, array $data): Wishlist
     {

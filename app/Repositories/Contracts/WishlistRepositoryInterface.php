@@ -28,7 +28,7 @@ interface WishlistRepositoryInterface extends BaseRepositoryInterface
     public function create(array $data): Wishlist;
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function updateWishlist(Wishlist $wishlist, array $data): Wishlist;
 

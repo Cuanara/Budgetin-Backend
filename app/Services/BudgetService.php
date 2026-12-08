@@ -28,7 +28,7 @@ class BudgetService extends BaseService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function addAllocation(string $userId, array $data): BudgetAllocation
     {
@@ -49,7 +49,7 @@ class BudgetService extends BaseService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function processRollover(string $userId, array $data): array
@@ -86,6 +86,10 @@ class BudgetService extends BaseService
             $remaining = max(0.0, (float) $budget->total_income - $totalSpent);
 
             if ($remaining <= 0) {
+                continue;
+            }
+
+            if (! $this->budgetRepository->claimRolloverNotification((string) $budget->id)) {
                 continue;
             }
 

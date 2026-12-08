@@ -282,6 +282,7 @@ Nilai `type` yang tersedia saat ini:
 |---|---|---|
 | `transaction_succeed` | `TransactionSucceed` | Transaksi baru berhasil disimpan |
 | `wishlist_delay_ended` | `WishlistDelayEnded` | Masa tunda item wishlist berakhir (dijalankan scheduler) |
+| `budget_rollover_reminder` | `BudgetRolloverReminder` | Awal bulan saat masih ada sisa budget bulan sebelumnya (dijalankan scheduler) |
 
 ### 8. Contoh koneksi dari client (Laravel Echo)
 
@@ -505,7 +506,7 @@ Budgetin-Backend/
 | Autentikasi | `login`, `login-google`, `register`, `verify-otp`, `resend-otp`, `forgot-password`, `reset-password`, `refresh`, `logout`, `me` |
 | User | `users/{id}` (update, delete), `users/token-device` |
 | Transaksi | `transactions` (index, store) |
-| Anggaran | `budgets`, `budgets/allocations`, `budgets/rollover` |
+| Anggaran | `budgets`, `budgets/allocations`, `budgets/rollover/check`, `budgets/rollover/history`, `budgets/rollover` |
 | Tabungan | `savings-goals`, `savings-goals/{id}/deposits` |
 | Wishlist | `wishlists`, `wishlists/{id}/archive`, `unarchive`, `confirm-purchase` |
 | Dashboard | `dashboard`, `dashboard/annual-expenses` |

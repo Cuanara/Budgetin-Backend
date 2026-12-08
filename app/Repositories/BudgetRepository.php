@@ -259,8 +259,17 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             ->where('month', $month)
             ->where('year', $year)
             ->whereNull('rollover_processed_at')
+            ->whereNull('rollover_notified_at')
             ->where('total_income', '>', 0)
             ->get();
+    }
+
+    public function claimRolloverNotification(string $budgetId): bool
+    {
+        return Budget::whereKey($budgetId)
+            ->whereNull('rollover_notified_at')
+            ->whereNull('rollover_processed_at')
+            ->update(['rollover_notified_at' => Carbon::now('Asia/Jakarta')]) > 0;
     }
 
     /**
@@ -296,9 +305,9 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             && $remainingBudget > 0;
 
         $savingsOptions = SavingsGoal::where(function ($q) use ($userId) {
-                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-            })
+            $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
+                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
+        })
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'current_amount', 'target_amount'])
@@ -313,6 +322,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
         return [
             'needs_rollover' => $needsRollover,
+            'is_rollover_completed' => $prevBudget !== null && $prevBudget->rollover_processed_at !== null,
             'previous_month' => $prevMonth,
             'previous_year' => $prevYear,
             'previous_month_name' => $monthNames[$prevMonth] ?? (string) $prevMonth,
@@ -324,7 +334,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function processRollover(string $userId, array $data): array
