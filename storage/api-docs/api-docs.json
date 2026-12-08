@@ -1446,6 +1446,116 @@
                 ]
             }
         },
+        "/api/financial-reports": {
+            "get": {
+                "tags": [
+                    "Financial Reports"
+                ],
+                "summary": "Rekapitulasi laporan keuangan",
+                "description": "Mengambil laporan keuangan user berdasarkan periode yang dipilih.",
+                "operationId": "7938ea42060fc6f8e90dcc8c7ccccc13",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-01"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-08"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Laporan keuangan berhasil diambil"
+                    },
+                    "401": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "422": {
+                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    "500": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/financial-reports/export": {
+            "get": {
+                "tags": [
+                    "Financial Reports"
+                ],
+                "summary": "Unduh laporan keuangan Excel",
+                "description": "Mengunduh rekapitulasi laporan keuangan dalam format Excel (.xlsx) berdasarkan periode yang dipilih.",
+                "operationId": "e73b59cc9fd903ac95715f5edf376a2b",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-01"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-08"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File laporan Excel berhasil diunduh",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "422": {
+                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    "500": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/notifications": {
             "get": {
                 "tags": [
@@ -3351,6 +3461,10 @@
         {
             "name": "Dashboard",
             "description": "Dashboard"
+        },
+        {
+            "name": "Financial Reports",
+            "description": "Financial Reports"
         },
         {
             "name": "Notifications",
