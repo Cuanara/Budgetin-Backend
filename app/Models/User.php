@@ -144,4 +144,9 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail, Passk
     {
         return [];
     }
+
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
 }

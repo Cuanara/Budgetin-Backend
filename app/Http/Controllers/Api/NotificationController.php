@@ -46,7 +46,7 @@ class NotificationController extends Controller
                 description: 'Notifikasi berhasil diambil',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Notifikasi berhasil diambil'),
                         new OA\Property(
                             property: 'data',
@@ -100,7 +100,7 @@ class NotificationController extends Controller
                 description: 'Notifikasi ditandai sudah dibaca',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Notifikasi ditandai sudah dibaca'),
                         new OA\Property(property: 'data', ref: '#/components/schemas/Notification'),
                     ]
@@ -138,7 +138,7 @@ class NotificationController extends Controller
                 description: 'Jumlah notifikasi belum dibaca berhasil diambil',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Jumlah notifikasi belum dibaca berhasil diambil'),
                         new OA\Property(
                             property: 'data',
@@ -170,7 +170,7 @@ class NotificationController extends Controller
                 description: 'Semua notifikasi ditandai sudah dibaca',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
                         new OA\Property(property: 'message', type: 'string', example: 'Semua notifikasi ditandai sudah dibaca'),
                         new OA\Property(
                             property: 'data',

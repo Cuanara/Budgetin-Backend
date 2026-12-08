@@ -2,8 +2,13 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
@@ -26,10 +31,64 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
-    })
+    $exceptions->shouldRenderJsonWhen(
+        fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+    );
+
+    // Menangani error validasi (422)
+    $exceptions->render(function (ValidationException $e, Request $request) {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validasi gagal',
+                'errors' => $e->errors(),
+            ], 422);
+        }
+    });
+
+    // Menangani autentikasi gagal (401)
+    $exceptions->render(function (AuthenticationException $e, Request $request) {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Sesi berakhir, silakan login kembali',
+            ], 401);
+        }
+    });
+
+    // Menangani endpoint tidak ditemukan (404)
+    $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Endpoint tidak ditemukan',
+            ], 404);
+        }
+    });
+    // Menangani terlalu banyak request (429)
+    $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Terlalu banyak permintaan. Silakan coba lagi nanti.',
+            ], 429, $e->getHeaders());
+        }
+    });
+
+    // Menangani error server (500)
+    $exceptions->render(function (Throwable $e, Request $request) {
+        if (
+            $request->is('api/*') &&
+            !($e instanceof AuthenticationException) &&
+            !($e instanceof HttpExceptionInterface)
+        ) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan pada server',
+            ], 500);
+        }
+    });
+})
     ->withBroadcasting(
         __DIR__.'/../routes/channels.php',
         ['prefix' => 'api', 'middleware' => ['api', 'auth:api']],

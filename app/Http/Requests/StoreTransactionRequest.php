@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTransactionRequest extends FormRequest
 {
@@ -23,7 +24,8 @@ class StoreTransactionRequest extends FormRequest
             'category_id' => [
                 'required',
                 'uuid',
-                'exists:categories,id',
+                Rule::exists('categories', 'id')
+                    ->where('user_id', $this->user()->id),
             ],
             'wallet_id' => [
                 'nullable',

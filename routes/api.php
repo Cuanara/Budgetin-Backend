@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WishlistController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\SubcategoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -72,6 +74,18 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/unread-count', [NotificationController::class, 'unreadCount']);
         Route::patch('/read-all', [NotificationController::class, 'markAllAsRead']);
         Route::patch('/{id}/read', [NotificationController::class, 'markAsRead']);
+    });
+
+    // Categories
+    Route::apiResource('categories', CategoryController::class)
+        ->only(['index', 'store', 'update', 'destroy']);
+
+    // Subcategories
+    Route::prefix('categories/{category}/subcategories')->group(function () {
+        Route::get('/', [SubcategoryController::class, 'index']);
+        Route::post('/', [SubcategoryController::class, 'store']);
+        Route::put('/{subcategory}', [SubcategoryController::class, 'update']);
+        Route::delete('/{subcategory}', [SubcategoryController::class, 'destroy']);
     });
 
     // Settings
