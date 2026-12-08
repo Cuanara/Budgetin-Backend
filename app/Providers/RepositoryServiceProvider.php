@@ -15,6 +15,8 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\SubcategoryRepositoryInterface;
+use App\Repositories\Contracts\FinancialReportRepositoryInterface;
+use App\Repositories\FinancialReportRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\EmailVerificationRepository;
 use App\Repositories\SavingsDepositRepository;
@@ -43,5 +45,6 @@ class RepositoryServiceProvider extends ServiceProvider
         WishlistRepositoryInterface::class => WishlistRepository::class,
         CategoryRepositoryInterface::class => CategoryRepository::class,
         SubcategoryRepositoryInterface::class => SubcategoryRepository::class,
+        FinancialReportRepositoryInterface::class => FinancialReportRepository::class,
     ];
 }
