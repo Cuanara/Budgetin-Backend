@@ -7,6 +7,7 @@ use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FinancialReport\FinancialReportRequest;
 use App\Services\FinancialReportService;
+use App\Http\Resources\FinancialReportResorce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -78,9 +79,9 @@ class FinancialReportController extends Controller
             );
 
             return ResponseHelper::success(
-                $report,
-                'Laporan keuangan berhasil diambil'
-            );
+            new FinancialReportResource($report),
+            'Laporan keuangan berhasil diambil'
+        );
         } catch (\Throwable $e) {
             Log::error(
                 'Error saat mengambil laporan keuangan: '.$e->getMessage(),
