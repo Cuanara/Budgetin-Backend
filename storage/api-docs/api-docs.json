@@ -1214,7 +1214,17 @@
                                                         "amount": {
                                                             "type": "number",
                                                             "format": "float",
-                                                            "example": 5000000
+                                                            "example": 1650000
+                                                        },
+                                                        "estimated_daily_expense": {
+                                                            "type": "number",
+                                                            "format": "float",
+                                                            "example": 55000
+                                                        },
+                                                        "estimated_days_remaining": {
+                                                            "type": "integer",
+                                                            "example": 15,
+                                                            "nullable": true
                                                         }
                                                     },
                                                     "type": "object"
