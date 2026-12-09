@@ -11,12 +11,15 @@ class DashboardService
         protected DashboardRepositoryInterface $dashboardRepository
     ) {}
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getDashboardData(
         string $userId,
         ?int $month = null,
         ?int $year = null
     ): array {
-        $now = Carbon::now();
+        $now = Carbon::now('Asia/Jakarta');
         $targetMonth = $month ?? (int) $now->month;
         $targetYear = $year ?? (int) $now->year;
 
@@ -32,6 +35,18 @@ class DashboardService
             $targetMonth,
             $targetYear
         );
+
+        $elapsedDays = ($targetYear === (int) $now->year && $targetMonth === (int) $now->month)
+            ? max(1, (int) $now->day)
+            : Carbon::createFromDate($targetYear, $targetMonth, 1, 'Asia/Jakarta')->daysInMonth;
+
+        $estimatedDailyExpense = $monthlyExpenseTotal > 0
+            ? round($monthlyExpenseTotal / $elapsedDays, 2)
+            : 0.0;
+
+        $estimatedDaysRemaining = $estimatedDailyExpense > 0
+            ? (int) floor(max(0.0, $currentBalance) / $estimatedDailyExpense)
+            : null;
 
         $expensesByCategory = $this->dashboardRepository->getMonthlyExpensesByCategory(
             $userId,
@@ -50,7 +65,7 @@ class DashboardService
             : 0.0;
 
         $categories = $expensesByCategory->map(function ($item) use ($monthlyExpenseTotal) {
-            $categoryTotal = (float) $item->total_amount;
+            $categoryTotal = (float) $item->getAttribute('total_amount');
 
             $sharePercentage = $monthlyExpenseTotal > 0
                 ? round(($categoryTotal / $monthlyExpenseTotal) * 100, 1)
@@ -58,7 +73,7 @@ class DashboardService
 
             return [
                 'category_id' => $item->category_id,
-                'name' => $item->category?->name ?? 'Lainnya',
+                'name' => $item->category !== null ? $item->category->name : 'Lainnya',
                 'color' => $item->category?->color,
                 'total' => $categoryTotal,
                 'percentage' => $sharePercentage,
@@ -68,10 +83,12 @@ class DashboardService
         $recentTransactions = $this->dashboardRepository
             ->getRecentTransactions($userId, 5)
             ->map(function ($trx) {
+                $categoryName = $trx->category !== null ? $trx->category->name : null;
+
                 return [
                     'id' => $trx->id,
-                    'title' => $trx->notes ?: ($trx->category?->name ?? ucfirst($trx->type)),
-                    'category_name' => $trx->category?->name ?? 'Tanpa Kategori',
+                    'title' => $trx->notes ?: ($categoryName ?? ucfirst($trx->type)),
+                    'category_name' => $categoryName ?? 'Tanpa Kategori',
                     'type' => $trx->type,
                     'amount' => (float) $trx->amount,
                     'transaction_date' => optional($trx->transaction_date)->format('Y-m-d'),
@@ -81,6 +98,8 @@ class DashboardService
         return [
             'current_balance' => [
                 'amount' => $currentBalance,
+                'estimated_daily_expense' => $estimatedDailyExpense,
+                'estimated_days_remaining' => $estimatedDaysRemaining,
             ],
             'current_savings' => [
                 'amount' => $currentSavingsAmount,
@@ -101,6 +120,9 @@ class DashboardService
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getAnnualExpenses(string $userId, int $year): array
     {
         $monthlyExpenses = $this->dashboardRepository
@@ -109,7 +131,7 @@ class DashboardService
         $expensesByMonth = array_fill(1, 12, 0.0);
 
         foreach ($monthlyExpenses as $expense) {
-            $expensesByMonth[(int) $expense->month] = (float) $expense->total;
+            $expensesByMonth[(int) $expense->getAttribute('month')] = (float) $expense->getAttribute('total');
         }
 
         $monthlyData = [];

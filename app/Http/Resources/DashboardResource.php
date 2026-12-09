@@ -17,6 +17,8 @@ class DashboardResource extends JsonResource
         return [
             'current_balance' => $this->resource['current_balance'] ?? [
                 'amount' => 0.0,
+                'estimated_daily_expense' => 0.0,
+                'estimated_days_remaining' => null,
             ],
             'current_savings' => $this->resource['current_savings'] ?? [
                 'amount' => 0.0,
