@@ -29,6 +29,8 @@ Route::middleware('auth:api')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
 
     // User Profile
+    Route::put('change-password', [UserController::class, 'changePassword']);
+
     Route::prefix('users')->group(function () {
         Route::post('/token-device', [UserController::class, 'addTokenDevice']);
     });
