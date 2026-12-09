@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AnnualExpensesRequest;
 use App\Http\Resources\AnnualExpensesResource;
 use App\Http\Resources\DashboardResource;
 use App\Services\DashboardService;
-use App\Helpers\ResponseHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
@@ -40,7 +40,9 @@ class DashboardController extends Controller
                                     property: 'current_balance',
                                     type: 'object',
                                     properties: [
-                                        new OA\Property(property: 'amount', type: 'number', format: 'float', example: 5000000.0),
+                                        new OA\Property(property: 'amount', type: 'number', format: 'float', example: 1650000.0),
+                                        new OA\Property(property: 'estimated_daily_expense', type: 'number', format: 'float', example: 55000.0),
+                                        new OA\Property(property: 'estimated_days_remaining', type: 'integer', nullable: true, example: 15),
                                     ]
                                 ),
                                 new OA\Property(
