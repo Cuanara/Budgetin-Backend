@@ -21,3 +21,8 @@ Schedule::command('wishlists:prune-archived --days=30')
     ->dailyAt('01:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+Schedule::command('db:backup')
+    ->dailyAt((string) config('backup.schedule_time', '02:00'))
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
