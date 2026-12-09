@@ -6,6 +6,7 @@ use App\Exceptions\AuthException;
 use App\Helpers\AuthContextHelper;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -101,5 +102,20 @@ class UserService extends BaseService
         if ((string) AuthContextHelper::userLogin()->id() !== $id) {
             throw new AuthException('Akun tidak sesuai dengan yang login', 403);
         }
+    }
+
+    public function changePassword(string $id, array $data): void
+    {
+        $this->ensureOwnAccount($id);
+
+    $user = $this->userRepository->findOrFail($id);
+
+    if (!$user->password || !Hash::check($data['current_password'], $user->password)) {
+        throw new AuthException('Password lama tidak sesuai', 422);
+    }
+
+    $this->userRepository->update($id, [
+        'password' => $data['password'],
+    ]);
     }
 }
