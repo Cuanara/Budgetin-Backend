@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\AuthException;
 use App\Helpers\ResponseHelper;
+use App\Helpers\AuthContextHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TokenDeviceRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Http\Requests\ChangePassword\ChangePasswordRequest;
+use App\Helpers\AuthController;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -192,4 +195,101 @@ class UserController extends Controller
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
     }
+
+
+#[OA\Put(
+    path: '/api/change-password',
+    summary: 'Mengubah password pengguna',
+    description: 'Mengubah password akun pengguna yang sedang login dengan memverifikasi password lama terlebih dahulu.',
+    security: [['bearerAuth' => []]],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['current_password', 'password', 'password_confirmation'],
+            properties: [
+                new OA\Property(
+                    property: 'current_password',
+                    type: 'string',
+                    example: 'PasswordLama123'
+                ),
+                new OA\Property(
+                    property: 'password',
+                    type: 'string',
+                    minLength: 8,
+                    example: 'PasswordBaru123'
+                ),
+                new OA\Property(
+                    property: 'password_confirmation',
+                    type: 'string',
+                    example: 'PasswordBaru123'
+                ),
+            ]
+        )
+    ),
+    tags: ['User Profile'],
+    responses: [
+        new OA\Response(
+            response: 200,
+            description: 'Password berhasil diperbarui',
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(
+                        property: 'status',
+                        type: 'string',
+                        example: 'success'
+                    ),
+                    new OA\Property(
+                        property: 'message',
+                        type: 'string',
+                        example: 'Password berhasil diperbarui'
+                    ),
+                    new OA\Property(
+                        property: 'data',
+                        type: 'object',
+                        nullable: true,
+                        example: null
+                    ),
+                ]
+            )
+        ),
+        new OA\Response(
+            response: 401,
+            description: 'Unauthenticated'
+        ),
+        new OA\Response(
+            response: 422,
+            description: 'Validasi gagal atau password lama tidak sesuai'
+        ),
+        new OA\Response(
+            response: 500,
+            description: 'Terjadi kesalahan pada server'
+        ),
+    ]
+)]
+
+public function changePassword(ChangePasswordRequest $request): JsonResponse
+{
+    try {
+        $userId = (string) AuthContextHelper::userLogin()->id();
+
+        $this->userService->changePassword(
+            $userId,
+            $request->validated()
+        );
+
+        return ResponseHelper::success(
+            null,
+            'Password berhasil diperbarui'
+        );
+    } catch (\Throwable $e) {
+        Log::error('Gagal mengubah password pengguna:'. $e->getMessage());
+
+        return ResponseHelper::error(
+            $e instanceof AuthException
+                ? $e->getMessage()
+                : 'Terjadi Kesalahan pada server',
+                $e instanceof AuthException ? $e->getCode() : 500
+        );
+    }
+}
 }
