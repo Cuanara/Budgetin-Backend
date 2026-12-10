@@ -9,5 +9,5 @@ use App\Models\UserDeviceToken;
  */
 interface UserDeviceTokenRepositoryInterface extends BaseRepositoryInterface
 {
-    //
+    public function deleteByToken(string $token): int;
 }
