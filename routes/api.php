@@ -2,46 +2,53 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BudgetController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SavingsDepositController;
 use App\Http\Controllers\Api\SavingsGoalController;
 use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\SubcategoryController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WishlistController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\SubcategoryController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-Route::post('login-google', [AuthController::class, 'loginGoogle'])->middleware('throttle:10,1');
-Route::post('register', [AuthController::class, 'register']);
-Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
-Route::post('resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:3,1');
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('login-google', [AuthController::class, 'loginGoogle'])->middleware('throttle:login-google');
+Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
+Route::post('resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:otp-resend');
 
-Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:forgot-password');
+Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-password');
 
-Route::middleware('auth:api')->group(function () {
-    Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:30,1');
+Route::middleware(['auth:api', 'throttle:api'])->group(function () {
+    Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:sensitive-write');
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
 
     // User Profile
+    Route::put('change-password', [UserController::class, 'changePassword'])->middleware('throttle:change-password');
+
     Route::prefix('users')->group(function () {
         Route::post('/token-device', [UserController::class, 'addTokenDevice']);
     });
     Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
     // Transactions
-    Route::apiResource('transactions', TransactionController::class)->only(['index', 'store']);
+    Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::post('transactions', [TransactionController::class, 'store'])
+        ->middleware('throttle:sensitive-write')
+        ->name('transactions.store');
 
     // Wishlists
     Route::prefix('wishlists')->group(function () {
         Route::post('/{id}/archive', [WishlistController::class, 'archive']);
         Route::post('/{id}/unarchive', [WishlistController::class, 'unarchive']);
-        Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase']);
+        Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase'])
+            ->middleware('throttle:sensitive-write');
     });
     Route::apiResource('wishlists', WishlistController::class)->except(['update']);
 
@@ -58,13 +65,15 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('/allocations/{id}', [BudgetController::class, 'destroyAllocation']);
         Route::get('/rollover/check', [BudgetController::class, 'checkRollover']);
         Route::get('/rollover/history', [BudgetController::class, 'rolloverHistory']);
-        Route::post('/rollover', [BudgetController::class, 'processRollover']);
+        Route::post('/rollover', [BudgetController::class, 'processRollover'])
+            ->middleware('throttle:sensitive-write');
     });
 
     // Savings
     Route::prefix('savings-goals')->group(function () {
         Route::get('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'index']);
-        Route::post('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store']);
+        Route::post('/{savingsGoalId}/deposits', [SavingsDepositController::class, 'store'])
+            ->middleware('throttle:sensitive-write');
     });
     Route::apiResource('savings-goals', SavingsGoalController::class);
 
@@ -87,6 +96,10 @@ Route::middleware('auth:api')->group(function () {
         Route::put('/{subcategory}', [SubcategoryController::class, 'update']);
         Route::delete('/{subcategory}', [SubcategoryController::class, 'destroy']);
     });
+
+    Route::get('/financial-reports', [FinancialReportController::class, 'index']);
+    Route::get('/financial-reports/export', [FinancialReportController::class, 'export'])
+        ->middleware('throttle:export-report');
 
     // Settings
     Route::apiResource('settings', SettingController::class)->except('index');

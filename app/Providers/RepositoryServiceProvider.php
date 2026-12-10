@@ -17,6 +17,8 @@ use App\Repositories\Contracts\SubcategoryRepositoryInterface;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
+use App\Repositories\Contracts\FinancialReportRepositoryInterface;
+use App\Repositories\FinancialReportRepository;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DatabaseBackupRepository;
 use App\Repositories\EmailVerificationRepository;
@@ -46,5 +48,6 @@ class RepositoryServiceProvider extends ServiceProvider
         CategoryRepositoryInterface::class => CategoryRepository::class,
         SubcategoryRepositoryInterface::class => SubcategoryRepository::class,
         DatabaseBackupRepositoryInterface::class => DatabaseBackupRepository::class,
+        FinancialReportRepositoryInterface::class => FinancialReportRepository::class,
     ];
 }

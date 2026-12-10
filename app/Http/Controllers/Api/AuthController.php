@@ -50,6 +50,7 @@ class AuthController extends Controller
             new OA\Response(response: 401, description: 'Email atau password salah'),
             new OA\Response(response: 403, description: 'Email belum diverifikasi'),
             new OA\Response(response: 422, description: 'Validasi gagal'),
+            new OA\Response(response: 429, description: 'Terlalu banyak permintaan login'),
         ]
     )]
     public function login(LoginRequest $request): JsonResponse
@@ -101,6 +102,7 @@ class AuthController extends Controller
             new OA\Response(response: 401, description: 'Token Google tidak valid atau sudah kedaluwarsa'),
             new OA\Response(response: 403, description: 'Email akun Google belum terverifikasi'),
             new OA\Response(response: 422, description: 'Validasi gagal'),
+            new OA\Response(response: 429, description: 'Terlalu banyak permintaan login Google'),
         ]
     )]
     public function loginGoogle(LoginGoogleRequest $request): JsonResponse
@@ -149,6 +151,7 @@ class AuthController extends Controller
         responses: [
             new OA\Response(response: 200, description: 'Registrasi berhasil'),
             new OA\Response(response: 422, description: 'Validasi gagal'),
+            new OA\Response(response: 429, description: 'Terlalu banyak permintaan registrasi'),
         ]
     )]
     public function register(RegisterRequest $request): JsonResponse
@@ -333,6 +336,7 @@ class AuthController extends Controller
             new OA\Response(response: 200, description: 'OTP reset password berhasil dikirim'),
             new OA\Response(response: 404, description: 'Email tidak terdaftar'),
             new OA\Response(response: 422, description: 'Validasi gagal'),
+            new OA\Response(response: 429, description: 'Terlalu banyak permintaan reset password'),
             new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
         ]
     )]
