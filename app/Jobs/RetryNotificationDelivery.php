@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\NotificationDelivery;
+use App\Repositories\Contracts\NotificationDeliveryRepositoryInterface;
 use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use App\Services\NotificationDeliveryService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,13 +29,14 @@ class RetryNotificationDelivery implements ShouldQueue
      * Menjalankan ulang pengiriman notifikasi FCM.
      */
     public function handle(
+        NotificationDeliveryRepositoryInterface $deliveryRepository,
         NotificationDeliveryService $deliveryService,
         UserDeviceTokenRepositoryInterface $deviceTokenRepository,
         Messaging $messaging,
     ): void {
-        $delivery = NotificationDelivery::query()
-            ->with('deviceToken')
-            ->find($this->deliveryId);
+        $delivery = $deliveryRepository->findWithDeviceToken(
+            $this->deliveryId,
+        );
 
         if (! $delivery || ! $deliveryService->canRetry($delivery)) {
             return;
@@ -107,10 +108,13 @@ class RetryNotificationDelivery implements ShouldQueue
             );
         }
 
-        $delivery->refresh();
+        $delivery = $deliveryRepository->findWithDeviceToken(
+            $this->deliveryId,
+        );
 
         if (
-            $delivery->status === 'failed'
+            $delivery
+            && $delivery->status === 'failed'
             && $delivery->next_retry_at !== null
             && $delivery->attempts < $delivery->max_attempts
         ) {

@@ -12,7 +12,7 @@ use RuntimeException;
 class NotificationDeliveryService extends BaseService
 {
     public function __construct(
-        NotificationDeliveryRepositoryInterface $deliveryRepository,
+        private readonly NotificationDeliveryRepositoryInterface $deliveryRepository,
         private readonly NotificationDeliveryAttemptRepositoryInterface $attemptRepository,
     ) {
         parent::__construct($deliveryRepository);
@@ -20,7 +20,7 @@ class NotificationDeliveryService extends BaseService
 
     public function createDelivery(array $data): NotificationDelivery
     {
-        return $this->repository->create($data);
+        return $this->deliveryRepository->create($data);
     }
 
     public function findOrCreateDelivery(
@@ -28,7 +28,7 @@ class NotificationDeliveryService extends BaseService
         string $deviceTokenId,
         string $notificationType,
     ): NotificationDelivery {
-        return $this->repository->firstOrCreateForNotification(
+        return $this->deliveryRepository->firstOrCreateForNotification(
             $notificationId,
             $deviceTokenId,
             [
@@ -44,9 +44,9 @@ class NotificationDeliveryService extends BaseService
         NotificationDelivery $delivery,
     ): NotificationDeliveryAttempt {
         return DB::transaction(function () use ($delivery) {
-            $lockedDelivery = NotificationDelivery::query()
-                ->lockForUpdate()
-                ->findOrFail($delivery->id);
+            $lockedDelivery = $this->deliveryRepository->lockById(
+                (string) $delivery->id,
+            );
 
             if (
                 $lockedDelivery->status !== 'failed'
@@ -68,7 +68,7 @@ class NotificationDeliveryService extends BaseService
                 'attempted_at' => now(),
             ]);
 
-            $this->repository->update(
+            $this->deliveryRepository->update(
                 (string) $lockedDelivery->id,
                 [
                     'attempts' => $attemptNumber,
@@ -95,9 +95,9 @@ class NotificationDeliveryService extends BaseService
             $errorMessage,
             $response,
         ) {
-            $lockedDelivery = NotificationDelivery::query()
-                ->lockForUpdate()
-                ->findOrFail($delivery->id);
+            $lockedDelivery = $this->deliveryRepository->lockById(
+                (string) $delivery->id,
+            );
 
             $status = $success ? 'success' : 'failed';
             $nextRetryAt = null;
@@ -122,7 +122,7 @@ class NotificationDeliveryService extends BaseService
                 ],
             );
 
-            $this->repository->update(
+            $this->deliveryRepository->update(
                 (string) $lockedDelivery->id,
                 [
                     'status' => $status,
@@ -157,9 +157,9 @@ class NotificationDeliveryService extends BaseService
                 $notificationType,
             );
 
-            $lockedDelivery = NotificationDelivery::query()
-                ->lockForUpdate()
-                ->findOrFail($delivery->id);
+            $lockedDelivery = $this->deliveryRepository->lockById(
+                (string) $delivery->id,
+            );
 
             // Hindari pencatatan percobaan pertama secara berulang.
             if ($lockedDelivery->attempts > 0) {
@@ -173,7 +173,7 @@ class NotificationDeliveryService extends BaseService
                 'attempted_at' => now(),
             ]);
 
-            $this->repository->update(
+            $this->deliveryRepository->update(
                 (string) $lockedDelivery->id,
                 ['attempts' => 1],
             );
@@ -186,14 +186,14 @@ class NotificationDeliveryService extends BaseService
                 $response,
             );
 
-            return $lockedDelivery->fresh();
+            return $this->deliveryRepository->lockById(
+                (string) $lockedDelivery->id,
+            );
         });
     }
 
     public function canRetry(NotificationDelivery $delivery): bool
     {
-        $delivery->refresh();
-
         return $delivery->status === 'failed'
             && $delivery->attempts < $delivery->max_attempts
             && $delivery->next_retry_at !== null
