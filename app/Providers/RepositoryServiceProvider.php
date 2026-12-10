@@ -26,6 +26,12 @@ use App\Repositories\UserRepository;
 use App\Repositories\WishlistRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\SubcategoryRepository;
+use App\Repositories\Contracts\NotificationDeliveryAttemptRepositoryInterface;
+use App\Repositories\Contracts\NotificationDeliveryRepositoryInterface;
+use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
+use App\Repositories\NotificationDeliveryAttemptRepository;
+use App\Repositories\NotificationDeliveryRepository;
+use App\Repositories\UserDeviceTokenRepository;
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
@@ -46,5 +52,8 @@ class RepositoryServiceProvider extends ServiceProvider
         CategoryRepositoryInterface::class => CategoryRepository::class,
         SubcategoryRepositoryInterface::class => SubcategoryRepository::class,
         FinancialReportRepositoryInterface::class => FinancialReportRepository::class,
+        NotificationDeliveryRepositoryInterface::class => NotificationDeliveryRepository::class,
+NotificationDeliveryAttemptRepositoryInterface::class => NotificationDeliveryAttemptRepository::class,
+UserDeviceTokenRepositoryInterface::class => UserDeviceTokenRepository::class,
     ];
 }
