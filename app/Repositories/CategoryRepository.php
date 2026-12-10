@@ -19,10 +19,13 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
      * @return Collection<int, Category>
      */
     public function getByUser(string $userId): Collection
-    {
+    { 
         return $this->model
             ->newQuery()
-            ->where('user_id', $userId)
+            ->where(function ($query) use ($userId) {
+                $query->whereNull('user_id')
+                    ->orWhere('user_id', $userId);
+            })
             ->with('subcategories')
             ->get();
     }
@@ -38,11 +41,15 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
     ): Collection {
         return $this->model
             ->newQuery()
-            ->where('user_id', $userId)
+            ->where(function ($query) use ($userId) {
+                $query->whereNull('user_id')
+                    ->orWhere('user_id', $userId);
+            })
             ->where('type', $type)
             ->with('subcategories')
             ->get();
     }
+
 
     /**
      * Mencari kategori berdasarkan ID dan pemiliknya.
