@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Collection;
 
 class SavingsDepositRepository implements SavingsDepositRepositoryInterface
 {
+    /**
+     * @return Collection<int, SavingsDeposit>
+     */
     public function getAllBySavingsGoal(SavingsGoal $savingsGoal): Collection
     {
         return $savingsGoal->deposits()
@@ -22,12 +25,19 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
     ): SavingsGoal {
         return SavingsGoal::where(function ($q) use ($userId) {
             $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
+                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId))
+                ->orWhere(function ($standalone) {
+                    $standalone->whereDoesntHave('wishlists')
+                        ->whereDoesntHave('deposits');
+                });
         })
             ->lockForUpdate()
             ->findOrFail($id);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function create(
         SavingsGoal $savingsGoal,
         array $data
