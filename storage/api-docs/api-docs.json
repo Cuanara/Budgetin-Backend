@@ -1503,13 +1503,13 @@
                         "description": "Laporan keuangan berhasil diambil"
                     },
                     "401": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Unauthenticated"
                     },
                     "422": {
-                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                        "description": "Validasi gagal"
                     },
                     "500": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
@@ -1562,13 +1562,16 @@
                         }
                     },
                     "401": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Unauthenticated"
                     },
                     "422": {
-                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                        "description": "Validasi gagal"
+                    },
+                    "429": {
+                        "description": "Terlalu banyak permintaan"
                     },
                     "500": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
