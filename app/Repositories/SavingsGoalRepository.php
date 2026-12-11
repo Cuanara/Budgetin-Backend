@@ -92,7 +92,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
                 ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId))
                 ->orWhere(function (Builder $standalone): void {
                     $standalone->whereDoesntHave('wishlists')
-                        ->whereDoesntHave('deposits');
+                        ->whereDoesntHave('deposits', fn (Builder $dq) => $dq->whereNotNull('wallet_id'));
                 });
         });
     }

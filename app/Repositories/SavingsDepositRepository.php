@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\SavingsDeposit;
 use App\Models\SavingsGoal;
+use App\Models\Wallet;
 use App\Repositories\Contracts\SavingsDepositRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -28,7 +29,7 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
                 ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId))
                 ->orWhere(function ($standalone) {
                     $standalone->whereDoesntHave('wishlists')
-                        ->whereDoesntHave('deposits');
+                        ->whereDoesntHave('deposits', fn ($dq) => $dq->whereNotNull('wallet_id'));
                 });
         })
             ->lockForUpdate()
@@ -43,6 +44,31 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
         array $data
     ): SavingsDeposit {
         return $savingsGoal->deposits()->create($data);
+    }
+
+    public function findOrCreateWalletForUpdate(string $userId): Wallet
+    {
+        $wallet = Wallet::query()
+            ->where('user_id', $userId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($wallet !== null) {
+            return $wallet;
+        }
+
+        return Wallet::query()->create([
+            'user_id' => $userId,
+            'name' => 'Main Wallet',
+            'balance' => 0,
+        ]);
+    }
+
+    public function deductWalletBalance(Wallet $wallet, float $amount): Wallet
+    {
+        $wallet->decrement('balance', $amount);
+
+        return $wallet->refresh();
     }
 
     public function increaseSavingsGoalAmount(

@@ -30,6 +30,9 @@ class SavingsDepositService
         $this->wishlistRepository = $wishlistRepository;
     }
 
+    /**
+     * @return Collection<int, SavingsDeposit>
+     */
     public function getAllBySavingsGoal(string $savingsGoalId): Collection
     {
         $savingsGoal = $this->savingsGoalRepository->findByUser(
@@ -41,6 +44,9 @@ class SavingsDepositService
             ->getAllBySavingsGoal($savingsGoal);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function create(
         string $savingsGoalId,
         array $data
@@ -82,8 +88,8 @@ class SavingsDepositService
 
                 if (
                     $wishlist->status === 'delayed'
-                    && $wishlist->delay_until !== null
-                    && Carbon::today()->gte($wishlist->delay_until->startOfDay())
+                    && ! empty($wishlist->delay_until)
+                    && Carbon::today()->gte(Carbon::parse($wishlist->delay_until)->startOfDay())
                     && $newSavedAmount >= (float) $wishlist->price
                 ) {
                     $wishlistUpdate['status'] = 'pending_decision';
@@ -106,10 +112,23 @@ class SavingsDepositService
                 }
             }
 
+            $wallet = $this->savingsDepositRepository
+                ->findOrCreateWalletForUpdate($userId);
+
+            if ((float) $wallet->balance < $amount) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Saldo Wallet tidak mencukupi.',
+                ]);
+            }
+
             $data['amount'] = $amount;
+            $data['wallet_id'] = (string) $wallet->id;
 
             $deposit = $this->savingsDepositRepository
                 ->create($savingsGoal, $data);
+
+            $this->savingsDepositRepository
+                ->deductWalletBalance($wallet, $amount);
 
             $updatedSavingsGoal = $this->savingsDepositRepository
                 ->increaseSavingsGoalAmount($savingsGoal, $amount);
