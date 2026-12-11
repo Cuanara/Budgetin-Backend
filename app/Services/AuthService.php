@@ -48,6 +48,10 @@ class AuthService extends BaseService
     {
         /** @var User $user */
         $user = $this->create($data);
+        $user->wallets()->firstOrCreate(
+            ['name' => 'Main Wallet'],
+            ['balance' => 0]
+        );
 
         try {
             $this->sendVerificationOtp($user);

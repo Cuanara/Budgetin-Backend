@@ -3093,6 +3093,78 @@
                 ]
             }
         },
+        "/api/wallets": {
+            "get": {
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Daftar wallet pengguna",
+                "operationId": "63be494cc2a75bdcdea40324e72d817c",
+                "responses": {
+                    "200": {
+                        "description": "Daftar wallet berhasil diambil"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Tambah wallet pengguna",
+                "description": "Membuat wallet baru untuk pengguna yang sedang login dengan saldo awal 0.",
+                "operationId": "54ea118203ee890d333302308c8dee42",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Tabungan",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Wallet berhasil ditambahkan"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/wishlists": {
             "get": {
                 "tags": [
@@ -3599,6 +3671,10 @@
         {
             "name": "User Profile",
             "description": "User Profile"
+        },
+        {
+            "name": "Wallets",
+            "description": "Wallets"
         },
         {
             "name": "Wishlist",

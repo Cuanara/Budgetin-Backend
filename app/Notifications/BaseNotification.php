@@ -62,6 +62,8 @@ abstract class BaseNotification extends Notification implements ShouldQueue
     }
 
     /**
+     * Data notifikasi untuk database.
+     *
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
@@ -73,39 +75,66 @@ abstract class BaseNotification extends Notification implements ShouldQueue
         ];
     }
 
-    // payload yang dikirim lewat Reverb
+    /**
+     * Payload untuk Reverb.
+     */
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage($this->toArray($notifiable));
     }
 
-    // nilai 'type' yang diterima di frontend (default-nya nama class)
     public function broadcastType(): string
     {
         return $this->type();
     }
 
-    // isi kolom `type` di tabel notifications (default-nya nama class lengkap)
     public function databaseType(object $notifiable): string
     {
         return $this->type();
     }
 
-    public function toFcm(object $notifiable): FcmMessage
+    /**
+     * Menyiapkan payload FCM untuk pengiriman pertama maupun retry.
+     *
+     * @return array{
+     *     title: string,
+     *     body: string,
+     *     data: array<string, string>
+     * }
+     */
+    public function retryPayload(object $notifiable): array
     {
-        $data = ['type' => $this->type(), ...$this->fcmData($notifiable)];
+        $data = [
+            'type' => $this->type(),
+            ...$this->fcmData($notifiable),
+        ];
 
-        return (new FcmMessage(notification: new FcmNotification(
-            title: $this->title($notifiable),
-            body: $this->message($notifiable),
-        )))->data($this->stringifyFcmData($data));
+        return [
+            'title' => $this->title($notifiable),
+            'body' => $this->message($notifiable),
+            'data' => $this->stringifyFcmData($data),
+        ];
     }
 
     /**
-     * Data FCM wajib berupa string: buang null, ubah scalar ke string,
-     * array/object di-encode ke JSON.
+     * Membentuk pesan FCM.
+     */
+    public function toFcm(object $notifiable): FcmMessage
+    {
+        $payload = $this->retryPayload($notifiable);
+
+        return (new FcmMessage(
+            notification: new FcmNotification(
+                title: $payload['title'],
+                body: $payload['body'],
+            ),
+        ))->data($payload['data']);
+    }
+
+    /**
+     * Mengubah seluruh data FCM menjadi string.
      *
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      * @return array<string, string>
      *
      * @throws \JsonException

@@ -25,7 +25,10 @@ class StoreTransactionRequest extends FormRequest
                 'required',
                 'uuid',
                 Rule::exists('categories', 'id')
-                    ->where('user_id', $this->user()->id),
+                    ->where(fn ($query) => $query
+                        ->whereNull('user_id')
+                        ->orWhere('user_id', $this->user()->id)
+                    ),
             ],
             'wallet_id' => [
                 'nullable',
