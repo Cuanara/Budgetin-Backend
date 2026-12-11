@@ -23,4 +23,13 @@ class WalletService extends BaseService
     {
         return $this->walletRepository->getByUser($userId);
     }
+
+    public function createWallet(string $userId, array $data): Wallet
+    {
+        return $this->walletRepository->create([
+            'user_id' => $userId,
+            'name' => $data['name'],
+            'balance' => 0,
+        ]);
+    }
 }
