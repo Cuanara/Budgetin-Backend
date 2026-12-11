@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Repositories\AuthRepository;
 use App\Repositories\BudgetRepository;
 use App\Repositories\CategoryRepository;
+use App\Repositories\WalletRepository;
 use App\Repositories\Contracts\AuthRepositoryInterface;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
@@ -21,6 +22,7 @@ use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
+use App\Repositories\Contracts\WalletRepositoryInterface;
 use App\Repositories\DashboardRepository;
 use App\Repositories\DatabaseBackupRepository;
 use App\Repositories\EmailVerificationRepository;
@@ -52,6 +54,7 @@ class RepositoryServiceProvider extends ServiceProvider
         DashboardRepositoryInterface::class => DashboardRepository::class,
         WishlistRepositoryInterface::class => WishlistRepository::class,
         CategoryRepositoryInterface::class => CategoryRepository::class,
+        WalletRepositoryInterface::class => WalletRepository::class,
         SubcategoryRepositoryInterface::class => SubcategoryRepository::class,
         DatabaseBackupRepositoryInterface::class => DatabaseBackupRepository::class,
         FinancialReportRepositoryInterface::class => FinancialReportRepository::class,

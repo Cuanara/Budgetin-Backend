@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SavingsDepositController;
@@ -28,6 +29,9 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:sensitive-write');
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
+    // Wallets
+    Route::get('wallets', [WalletController::class, 'index'])
+        ->name('wallets.index');
 
     // User Profile
     Route::put('change-password', [UserController::class, 'changePassword'])->middleware('throttle:change-password');
