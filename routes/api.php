@@ -32,6 +32,9 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     // Wallets
     Route::get('wallets', [WalletController::class, 'index'])
         ->name('wallets.index');
+    Route::post('wallets', [WalletController::class, 'store'])
+        ->middleware('throttle:sensitive-write')
+        ->name('wallets.store');
 
     // User Profile
     Route::put('change-password', [UserController::class, 'changePassword'])->middleware('throttle:change-password');
