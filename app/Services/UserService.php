@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\UserDeviceToken;
 use App\Exceptions\AuthException;
 use App\Helpers\AuthContextHelper;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -21,9 +23,19 @@ class UserService extends BaseService
     private const AVATAR_DISK = 'public';
 
     public function __construct(
-        protected UserRepositoryInterface $userRepository
+        protected UserRepositoryInterface $userRepository,
+        private readonly UserDeviceTokenRepositoryInterface $userDeviceTokenRepository,
     ) {
         parent::__construct($userRepository);
+    }
+    /**
+     * Menyimpan atau memperbarui token perangkat pengguna.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function registerDeviceToken(array $data): UserDeviceToken
+    {
+        return $this->userDeviceTokenRepository->registerOrUpdate($data);
     }
 
     /**
