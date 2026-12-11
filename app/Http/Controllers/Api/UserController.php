@@ -184,7 +184,7 @@ class UserController extends Controller
     public function addTokenDevice(TokenDeviceRequest $request): JsonResponse
     {
         try {
-            $this->userService->create($request->validated());
+           $this->userService->registerDeviceToken($request->validated());
 
             return ResponseHelper::success(null, 'Berhasil menambahkan token device');
         } catch (\Throwable $e) {
