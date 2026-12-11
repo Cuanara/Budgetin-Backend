@@ -25,4 +25,22 @@ class NotificationDeliveryRepository extends BaseRepository implements Notificat
             $data,
         );
     }
+
+    public function findWithDeviceToken(
+        string $id,
+    ): ?NotificationDelivery {
+        return $this->model
+            ->newQuery()
+            ->with('deviceToken')
+            ->find($id);
+    }
+
+    public function lockById(
+        string $id,
+    ): NotificationDelivery {
+        return $this->model
+            ->newQuery()
+            ->lockForUpdate()
+            ->findOrFail($id);
+    }
 }

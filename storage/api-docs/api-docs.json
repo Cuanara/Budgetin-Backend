@@ -3090,6 +3090,31 @@
                 ]
             }
         },
+        "/api/wallets": {
+            "get": {
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Daftar wallet pengguna",
+                "operationId": "63be494cc2a75bdcdea40324e72d817c",
+                "responses": {
+                    "200": {
+                        "description": "Daftar wallet berhasil diambil"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/wishlists": {
             "get": {
                 "tags": [
@@ -3596,6 +3621,10 @@
         {
             "name": "User Profile",
             "description": "User Profile"
+        },
+        {
+            "name": "Wallets",
+            "description": "Wallets"
         },
         {
             "name": "Wishlist",
