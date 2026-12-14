@@ -84,11 +84,6 @@ class HandleSentNotification
                     ! $invalidToken,
                 );
 
-              $invalidToken = (
-                    $item->messageTargetWasInvalid()
-                    || $item->messageWasSentToUnknownToken()
-                );
-
                 if ($invalidToken) {
                     $this->deviceTokenRepository->deleteByToken($token);
                     continue;

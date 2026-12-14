@@ -6,6 +6,7 @@ use App\Jobs\RetryNotificationDelivery;
 use App\Models\User;
 use App\Notifications\BaseNotification;
 use App\Services\NotificationDeliveryService;
+use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Support\Facades\Log;
 use NotificationChannels\Fcm\FcmChannel;
@@ -13,8 +14,9 @@ use Throwable;
 
 class HandleFailedNotification
 {
-     public function __construct(
+    public function __construct(
         private readonly NotificationDeliveryService $deliveryService,
+        private readonly UserDeviceTokenRepositoryInterface $deviceTokenRepository,
     ) {}
 
     public function handle(NotificationFailed $event): void
@@ -46,9 +48,9 @@ class HandleFailedNotification
             $event->notifiable,
         );
 
-        $deviceTokens = $event->notifiable
-            ->userDeviceTokens()
-            ->get();
+        $deviceTokens = $this->deviceTokenRepository->getByUserId(
+            (string) $event->notifiable->id,
+        );
 
         foreach ($deviceTokens as $deviceToken) {
             $delivery = $this->deliveryService->recordDeliveryResult(
