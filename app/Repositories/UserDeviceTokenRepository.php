@@ -21,4 +21,27 @@ class UserDeviceTokenRepository extends BaseRepository implements UserDeviceToke
             ->where('token', $token)
             ->delete();
     }
+    /**
+     * Mendaftarkan token baru atau memperbarui token yang sudah ada.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function registerOrUpdate(array $data): UserDeviceToken
+    {
+        $deviceToken = UserDeviceToken::withTrashed()
+            ->firstOrNew(['token' => $data['token']]);
+
+        $deviceToken->fill([
+            'user_id' => $data['user_id'],
+            'platform' => $data['platform'],
+        ]);
+
+        if ($deviceToken->exists && $deviceToken->trashed()) {
+            $deviceToken->restore();
+        } else {
+            $deviceToken->save();
+        }
+
+        return $deviceToken;
+    }
 }

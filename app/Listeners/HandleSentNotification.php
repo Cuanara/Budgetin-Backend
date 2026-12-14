@@ -62,6 +62,10 @@ class HandleSentNotification
                 $success = $item->isSuccess();
 
                 $errorMessage = $item->error()?->getMessage();
+                    $invalidToken = (
+                        $item->messageTargetWasInvalid()
+                        || $item->messageWasSentToUnknownToken()
+                    );
 
                 $response = [
                     'success' => $success,
@@ -77,6 +81,7 @@ class HandleSentNotification
                     $success,
                     $errorMessage,
                     $response,
+                    ! $invalidToken,
                 );
 
               $invalidToken = (
