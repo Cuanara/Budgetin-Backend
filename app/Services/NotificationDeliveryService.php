@@ -87,6 +87,7 @@ class NotificationDeliveryService extends BaseService
         bool $success,
         ?string $errorMessage = null,
         ?array $response = null,
+        bool $allowRetry = true,
     ): void {
         DB::transaction(function () use (
             $delivery,
@@ -94,6 +95,7 @@ class NotificationDeliveryService extends BaseService
             $success,
             $errorMessage,
             $response,
+            $allowRetry,
         ) {
             $lockedDelivery = $this->deliveryRepository->lockById(
                 (string) $delivery->id,
@@ -104,6 +106,7 @@ class NotificationDeliveryService extends BaseService
 
             if (
                 ! $success
+                && $allowRetry
                 && $lockedDelivery->attempts < $lockedDelivery->max_attempts
             ) {
                 $retryDelays = [1, 5];
