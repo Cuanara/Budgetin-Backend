@@ -37,7 +37,8 @@ class FinancialReportExport
             ['Selisih', (float) ($report['summary']['balance_difference'] ?? 0)],
             ['Total Setoran Tabungan (Periode)', (float) ($report['summary']['total_savings_deposit'] ?? 0)],
             ['Total Saldo Tabungan Saat Ini', (float) ($report['summary']['total_current_savings'] ?? 0)],
-        ], null, 'A1');
+            ['Sisa Saldo Saat Ini', (float) ($report['summary']['current_balance'] ?? 0)],
+        ], null, 'A1', true);
 
         $sheet->mergeCells('A1:F1');
         $sheet->mergeCells('B2:F2');
@@ -63,11 +64,11 @@ class FinancialReportExport
         }
 
         if ($categoryRows !== []) {
-            $sheet->fromArray($categoryRows, null, 'D6');
+            $sheet->fromArray($categoryRows, null, 'D6', true);
         }
 
         // Rincian transaksi diletakkan di bawah kedua tabel atas
-        $transactionTitleRow = max(11, 5 + count($categoryRows) + 2);
+        $transactionTitleRow = max(12, 5 + count($categoryRows) + 2);
         $transactionHeaderRow = $transactionTitleRow + 1;
         $transactionDataRow = $transactionHeaderRow + 1;
 
@@ -94,7 +95,7 @@ class FinancialReportExport
         }
 
         if ($transactionRows !== []) {
-            $sheet->fromArray($transactionRows, null, "A{$transactionDataRow}");
+            $sheet->fromArray($transactionRows, null, "A{$transactionDataRow}", true);
         }
 
         $transactionEndRow = $transactionRows !== []
@@ -135,7 +136,7 @@ class FinancialReportExport
         }
 
         if ($savingsGoalRows !== []) {
-            $sheet->fromArray($savingsGoalRows, null, "A{$savingsGoalDataRow}");
+            $sheet->fromArray($savingsGoalRows, null, "A{$savingsGoalDataRow}", true);
         }
 
         $savingsGoalEndRow = $savingsGoalRows !== []
@@ -175,7 +176,7 @@ class FinancialReportExport
         }
 
         if ($savingsDepositRows !== []) {
-            $sheet->fromArray($savingsDepositRows, null, "A{$savingsDepositDataRow}");
+            $sheet->fromArray($savingsDepositRows, null, "A{$savingsDepositDataRow}", true);
         }
 
         // Styling judul utama
@@ -206,7 +207,7 @@ class FinancialReportExport
         $this->styleHeader($sheet, "A{$savingsDepositHeaderRow}:F{$savingsDepositHeaderRow}");
 
         // Format mata uang
-        $sheet->getStyle('B5:B9')
+        $sheet->getStyle('B5:B10')
             ->getNumberFormat()
             ->setFormatCode('"Rp" #,##0.00');
 

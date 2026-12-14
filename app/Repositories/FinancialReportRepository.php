@@ -153,4 +153,14 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
 
         return $goals;
     }
+
+    /**
+     * Menghitung total sisa saldo dompet milik user saat ini.
+     */
+    public function getTotalWalletBalance(string $userId): float
+    {
+        return (float) Wallet::query()
+            ->where('user_id', $userId)
+            ->sum('balance');
+    }
 }

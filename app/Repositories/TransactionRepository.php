@@ -9,8 +9,10 @@ use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * @extends BaseRepository<Transaction>
@@ -102,17 +104,20 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
 
             $savingsGoal = null;
             if (! empty($data['savings_goal_id'])) {
-                $savingsGoal = SavingsGoal::where('id', $data['savings_goal_id'])->where('user_id', $userId)->lockForUpdate()->first();
+                $savingsGoal = $this->scopedSavingsGoalQuery($userId)
+                    ->where('id', $data['savings_goal_id'])
+                    ->lockForUpdate()
+                    ->first();
             } elseif (! empty($data['category_id'])) {
-                // whereKey()->first() selalu mengembalikan ?Category,
-                // berbeda dengan find() yang bisa mengembalikan Collection jika argumennya array.
                 $category = Category::query()
                     ->whereKey($data['category_id'])
-                    ->where('user_id', $userId)
                     ->first();
 
                 if ($category && (stripos($category->name, 'tabung') !== false || stripos($category->name, 'saving') !== false)) {
-                    $savingsGoal = SavingsGoal::where('user_id', $userId)->where('status', 'active')->lockForUpdate()->first();
+                    $savingsGoal = $this->scopedSavingsGoalQuery($userId)
+                        ->where('status', 'active')
+                        ->lockForUpdate()
+                        ->first();
                 }
             }
 
@@ -141,6 +146,27 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
             unset($data['savings_goal_id']);
 
             return $this->create($data);
+        });
+    }
+
+    /**
+     * @return Builder<SavingsGoal>
+     */
+    private function scopedSavingsGoalQuery(string $userId): Builder
+    {
+        $query = SavingsGoal::query();
+
+        if (Schema::hasColumn('savings_goals', 'user_id')) {
+            return $query->where('user_id', $userId);
+        }
+
+        return $query->where(function (Builder $builder) use ($userId): void {
+            $builder->whereHas('wishlists', fn (Builder $wq) => $wq->where('user_id', $userId))
+                ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId))
+                ->orWhere(function (Builder $standalone): void {
+                    $standalone->whereDoesntHave('wishlists')
+                        ->whereDoesntHave('deposits', fn (Builder $dq) => $dq->whereNotNull('wallet_id'));
+                });
         });
     }
 }

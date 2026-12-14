@@ -5,7 +5,11 @@ namespace App\Repositories;
 use App\Models\Category;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Schema;
 
+/**
+ * @extends BaseRepository<Category>
+ */
 class CategoryRepository extends BaseRepository implements CategoryRepositoryInterface
 {
     protected function model(): string
@@ -19,15 +23,17 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
      * @return Collection<int, Category>
      */
     public function getByUser(string $userId): Collection
-    { 
-        return $this->model
-            ->newQuery()
-            ->where(function ($query) use ($userId) {
-                $query->whereNull('user_id')
+    {
+        $query = $this->model->newQuery();
+
+        if ($this->hasUserIdColumn()) {
+            $query->where(function ($q) use ($userId): void {
+                $q->whereNull('user_id')
                     ->orWhere('user_id', $userId);
-            })
-            ->with('subcategories')
-            ->get();
+            });
+        }
+
+        return $query->with('subcategories')->get();
     }
 
     /**
@@ -39,17 +45,20 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         string $userId,
         string $type
     ): Collection {
-        return $this->model
-            ->newQuery()
-            ->where(function ($query) use ($userId) {
-                $query->whereNull('user_id')
+        $query = $this->model->newQuery();
+
+        if ($this->hasUserIdColumn()) {
+            $query->where(function ($q) use ($userId): void {
+                $q->whereNull('user_id')
                     ->orWhere('user_id', $userId);
-            })
+            });
+        }
+
+        return $query
             ->where('type', $type)
             ->with('subcategories')
             ->get();
     }
-
 
     /**
      * Mencari kategori berdasarkan ID dan pemiliknya.
@@ -58,10 +67,17 @@ class CategoryRepository extends BaseRepository implements CategoryRepositoryInt
         string $userId,
         string $categoryId
     ): ?Category {
-        return $this->model
-            ->newQuery()
-            ->where('user_id', $userId)
-            ->where('id', $categoryId)
-            ->first();
+        $query = $this->model->newQuery()->where('id', $categoryId);
+
+        if ($this->hasUserIdColumn()) {
+            $query->where('user_id', $userId);
+        }
+
+        return $query->first();
+    }
+
+    private function hasUserIdColumn(): bool
+    {
+        return Schema::hasColumn('categories', 'user_id');
     }
 }

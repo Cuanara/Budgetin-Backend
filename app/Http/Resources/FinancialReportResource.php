@@ -23,6 +23,7 @@ class FinancialReportResource extends JsonResource
                 'balance_difference' => $this['summary']['balance_difference'],
                 'total_savings_deposit' => $this['summary']['total_savings_deposit'] ?? 0,
                 'total_current_savings' => $this['summary']['total_current_savings'] ?? 0,
+                'current_balance' => $this['summary']['current_balance'] ?? 0,
             ],
             'transactions' => $this['transactions'],
             'expense_by_category' => $this['expense_by_category'],

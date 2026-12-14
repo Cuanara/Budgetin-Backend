@@ -49,6 +49,7 @@ class FinancialReportService
         );
 
         $savingsGoals = $this->financialReportRepository->getSavingsGoalsByUser($userId);
+        $currentBalance = $this->financialReportRepository->getTotalWalletBalance($userId);
 
         $totalSavingsDeposit = (float) $savingsDeposits->sum(
             fn (SavingsDeposit $deposit): float => (float) $deposit->amount
@@ -68,6 +69,7 @@ class FinancialReportService
                 'balance_difference' => $totals['total_income'] - $totals['total_expense'],
                 'total_savings_deposit' => $totalSavingsDeposit,
                 'total_current_savings' => $totalCurrentSavings,
+                'current_balance' => $currentBalance,
             ],
             'transactions' => $transactions,
             'expense_by_category' => $expenseSummary,

@@ -110,6 +110,7 @@ class FinancialReportFeatureTest extends TestCase
             ->assertJsonPath('data.summary.balance_difference', 4850000)
             ->assertJsonPath('data.summary.total_savings_deposit', 300000)
             ->assertJsonPath('data.summary.total_current_savings', 500000)
+            ->assertJsonPath('data.summary.current_balance', 3000000)
             ->assertJsonCount(2, 'data.transactions')
             ->assertJsonCount(1, 'data.expense_by_category')
             ->assertJsonCount(1, 'data.savings_goals')
@@ -181,6 +182,7 @@ class FinancialReportFeatureTest extends TestCase
             $this->assertEquals(3925000, (float) $sheet->getCell('B7')->getValue());
             $this->assertEquals(250000, (float) $sheet->getCell('B8')->getValue());
             $this->assertEquals(500000, (float) $sheet->getCell('B9')->getValue());
+            $this->assertEquals(3000000, (float) $sheet->getCell('B10')->getValue());
 
             $allCells = json_encode($sheet->toArray());
             $this->assertIsString($allCells);
@@ -198,7 +200,23 @@ class FinancialReportFeatureTest extends TestCase
         $response = $this->get('/api/financial-reports/export?start_date=2026-01-01&end_date=2026-01-31');
 
         $response->assertStatus(200);
-        $this->assertNotEmpty($response->getContent());
+        $binary = (string) $response->getContent();
+        $this->assertNotEmpty($binary);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'budgetin_empty_xlsx_');
+        $this->assertIsString($tmpFile);
+
+        try {
+            file_put_contents($tmpFile, $binary);
+            $sheet = IOFactory::load($tmpFile)->getActiveSheet();
+
+            $this->assertNotNull($sheet->getCell('B5')->getValue());
+            $this->assertEquals(0, (float) $sheet->getCell('B5')->getValue());
+            $this->assertNotNull($sheet->getCell('B6')->getValue());
+            $this->assertEquals(3000000, (float) $sheet->getCell('B10')->getValue());
+        } finally {
+            @unlink($tmpFile);
+        }
     }
 
     public function test_export_returns_422_when_date_range_is_invalid(): void

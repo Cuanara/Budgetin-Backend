@@ -52,4 +52,6 @@ interface FinancialReportRepositoryInterface extends BaseRepositoryInterface
      * @return Collection<int, SavingsGoal>
      */
     public function getSavingsGoalsByUser(string $userId): Collection;
+
+    public function getTotalWalletBalance(string $userId): float;
 }
