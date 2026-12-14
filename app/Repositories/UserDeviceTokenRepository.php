@@ -4,7 +4,7 @@ namespace App\Repositories;
 
 use App\Models\UserDeviceToken;
 use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
-
+use Illuminate\Support\Collection;
 /**
  * @extends BaseRepository<UserDeviceToken>
  */
@@ -43,5 +43,11 @@ class UserDeviceTokenRepository extends BaseRepository implements UserDeviceToke
         }
 
         return $deviceToken;
+    }
+    public function getByUserId( string $userId): Collection
+    {
+        return $this->model->query()
+            ->where('user_id', $userId)
+            ->get();
     }
 }
