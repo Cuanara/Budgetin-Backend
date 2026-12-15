@@ -12,16 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('transactions', function (Blueprint $table) {
-            $table->enum('source', ['budget', 'savings'])
-                ->default('budget')
-                ->after('type');
+        $table->enum('source', ['budget', 'savings'])
+            ->default('budget')
+            ->after('type');
 
-            $table->foreignUuid('savings_goal_id')
-                ->nullable()
-                ->after('category_id')
-                ->constarined('savings_goals')
-                ->nullOnDelete();
-        });
+        $table->foreignUuid('savings_goal_id')
+            ->nullable()
+            ->after('category_id')
+            ->constrained('savings_goals');
+    });
     }
 
     /**
@@ -30,8 +29,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('transactions', function (Blueprint $table) {
-           $table->dropForeign(['savings_goal_id']);
+        $table->dropForeign(['savings_goal_id']);
         $table->dropColumn(['source', 'savings_goal_id']);
-        });
+      });
     }
 };
