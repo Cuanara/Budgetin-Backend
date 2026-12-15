@@ -3218,6 +3218,30 @@
                                 "Non Barang"
                             ]
                         }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari wishlist berdasarkan nama item",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "description": "Filter status sesuai dropdown: delay_not_ended, delay_ended, achieved, not_achieved",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "delay_not_ended",
+                                "delay_ended",
+                                "achieved",
+                                "not_achieved"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -3459,10 +3483,11 @@
                             "schema": {
                                 "properties": {
                                     "delay_days": {
-                                        "description": "Opsional: durasi tunda baru (1-365 hari)",
+                                        "description": "Opsional: durasi tunda baru (7-365 hari)",
                                         "type": "integer",
                                         "example": null,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "minimum": 7
                                     }
                                 },
                                 "type": "object"
@@ -3482,6 +3507,65 @@
                     },
                     "422": {
                         "description": "Wishlist bukan berstatus arsip atau validasi gagal."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/wishlists/{id}/move-to-savings": {
+            "post": {
+                "tags": [
+                    "Wishlist"
+                ],
+                "summary": "Masukkan wishlist ke daftar Tabungan (dropdown Wishlist)",
+                "description": "Menandai wishlist agar tampil di bawah dropdown Wishlist pada halaman Tabungan sambil tetap tampil di halaman Wishlist, serta menyimpan opsi notifikasi saat saldo cukup.",
+                "operationId": "b4c718b91d34fe65f7c16dd1b9c66651",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID wishlist",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "notify_when_sufficient": {
+                                        "description": "Aktifkan notifikasi saat saldo dompet wishlist mencukupi",
+                                        "type": "boolean",
+                                        "example": true,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Wishlist berhasil dimasukkan ke tabungan."
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "404": {
+                        "description": "Wishlist tidak ditemukan."
+                    },
+                    "422": {
+                        "description": "Wishlist tidak dapat dimasukkan ke tabungan."
                     }
                 },
                 "security": [

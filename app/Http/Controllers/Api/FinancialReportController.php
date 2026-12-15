@@ -190,6 +190,7 @@ class FinancialReportController extends Controller
 
             try {
                 $writer = new Xlsx($spreadsheet);
+                $writer->setPreCalculateFormulas(false);
                 $writer->save($stream);
                 rewind($stream);
                 $content = stream_get_contents($stream);

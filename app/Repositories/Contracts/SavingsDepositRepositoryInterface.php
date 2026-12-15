@@ -31,6 +31,8 @@ interface SavingsDepositRepositoryInterface
 
     public function deductWalletBalance(Wallet $wallet, float $amount): Wallet;
 
+    public function increaseWishlistWalletBalance(string $userId, float $amount): Wallet;
+
     public function increaseSavingsGoalAmount(
         SavingsGoal $savingsGoal,
         float $amount

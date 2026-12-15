@@ -31,6 +31,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
         if (! $wallet) {
             $wallet = Wallet::where('user_id', $userId)
+                ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
                 ->orderBy('created_at')
                 ->first();
         }
@@ -424,6 +425,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             } else {
                 $savingsGoal = null;
                 $wallet = Wallet::where('user_id', $userId)
+                    ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
                     ->orderByRaw("CASE WHEN name = 'Main Wallet' THEN 0 ELSE 1 END")
                     ->orderBy('created_at')
                     ->first();
@@ -475,6 +477,24 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
                 $savingsGoal->current_amount = (float) $savingsGoal->current_amount + $remainingBudget;
                 $savingsGoal->save();
+
+                if ($targetType === 'wishlist') {
+                    $wishlistWallet = Wallet::query()
+                        ->where('user_id', $userId)
+                        ->where('name', WishlistRepository::WISHLIST_WALLET_NAME)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($wishlistWallet === null) {
+                        Wallet::query()->create([
+                            'user_id' => $userId,
+                            'name' => WishlistRepository::WISHLIST_WALLET_NAME,
+                            'balance' => $remainingBudget,
+                        ]);
+                    } else {
+                        $wishlistWallet->increment('balance', $remainingBudget);
+                    }
+                }
 
                 if ($targetType === 'wishlist' && ! empty($data['wishlist_id'])) {
                     $wishlist = Wishlist::where('id', $data['wishlist_id'])

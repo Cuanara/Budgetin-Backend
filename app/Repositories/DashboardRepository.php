@@ -37,7 +37,9 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
         return Wallet::where('user_id', $userId)
             ->where('name', 'Main Wallet')
             ->first()
-            ?? Wallet::where('user_id', $userId)->first();
+            ?? Wallet::where('user_id', $userId)
+                ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
+                ->first();
     }
 
     /**
