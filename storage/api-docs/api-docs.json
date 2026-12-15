@@ -3483,10 +3483,11 @@
                             "schema": {
                                 "properties": {
                                     "delay_days": {
-                                        "description": "Opsional: durasi tunda baru (1-365 hari)",
+                                        "description": "Opsional: durasi tunda baru (7-365 hari)",
                                         "type": "integer",
                                         "example": null,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "minimum": 7
                                     }
                                 },
                                 "type": "object"

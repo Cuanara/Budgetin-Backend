@@ -120,7 +120,7 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
     }
 
     /**
-     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float}
+     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float, total_archived_amount: float}
      */
     public function getSummaryMetricsByUser(string $userId): array
     {
@@ -140,11 +140,16 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
             ->whereIn('status', ['delayed', 'pending_decision'])
             ->sum('price');
 
+        $totalArchivedAmount = (float) Wishlist::where('user_id', $userId)
+            ->where('status', 'archived')
+            ->sum('price');
+
         return [
             'active_count' => $activeCount,
             'archived_count' => $archivedCount,
             'expired_count' => $expiredCount,
             'total_active_target' => $totalActiveTarget,
+            'total_archived_amount' => $totalArchivedAmount,
         ];
     }
 

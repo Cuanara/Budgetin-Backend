@@ -84,6 +84,7 @@ class WishlistService
             'wishlist_wallet_id' => (string) $wishlistWallet->id,
             'total_wishlist_savings' => $walletBalance,
             'remaining_needed_for_all_wishlists' => $remainingNeeded,
+            'total_archived_amount' => $metrics['total_archived_amount'],
             'active_count' => $metrics['active_count'],
             'archived_count' => $metrics['archived_count'],
             'expired_count' => $metrics['expired_count'],

@@ -49,6 +49,16 @@ class WishlistResource extends JsonResource
             ? ceil($shortfall / $suggestedDays)
             : 0.0;
 
+        $archivedAt = $this->archived_at !== null
+            ? Carbon::parse($this->archived_at)->timezone('Asia/Jakarta')
+            : null;
+        $autoDeleteAt = ($this->status === 'archived' && $archivedAt !== null)
+            ? $archivedAt->copy()->addDays(30)
+            : null;
+        $daysUntilAutoDelete = $autoDeleteAt !== null
+            ? max(0, (int) Carbon::today('Asia/Jakarta')->diffInDays($autoDeleteAt->copy()->startOfDay(), false))
+            : null;
+
         return [
             'id' => $this->id,
             'savings_goal_id' => $this->savings_goal_id,
@@ -75,6 +85,9 @@ class WishlistResource extends JsonResource
             'is_ready_to_decide' => $this->status === 'pending_decision',
             'in_savings' => (bool) $this->in_savings,
             'notify_when_sufficient' => (bool) $this->notify_when_sufficient,
+            'archived_at' => $archivedAt?->toISOString(),
+            'auto_delete_at' => $autoDeleteAt?->format('Y-m-d'),
+            'days_until_auto_delete' => $daysUntilAutoDelete,
             'notes' => $this->notes,
             'status' => $this->status,
             'status_label' => $statusLabel,

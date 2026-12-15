@@ -48,10 +48,7 @@ class AuthService extends BaseService
     {
         /** @var User $user */
         $user = $this->create($data);
-        $user->wallets()->firstOrCreate(
-            ['name' => 'Main Wallet'],
-            ['balance' => 0]
-        );
+        $this->ensureDefaultWallets($user);
 
         try {
             $this->sendVerificationOtp($user);
@@ -206,14 +203,17 @@ class AuthService extends BaseService
                 ?? $this->authRepository->findByEmail($email);
 
             if ($user) {
-                return $this->authRepository->updateGoogleData($user, [
+                $updatedUser = $this->authRepository->updateGoogleData($user, [
                     'google_id' => $googleId,
                     'avatar' => $payload['picture'] ?? $user->avatar,
                     'email_verified_at' => $user->email_verified_at ?? now(),
                 ]);
+                $this->ensureDefaultWallets($updatedUser);
+
+                return $updatedUser;
             }
 
-            return $this->authRepository->createGoogleUser([
+            $createdUser = $this->authRepository->createGoogleUser([
                 'name' => $payload['name'] ?? Str::before($email, '@'),
                 'email' => $email,
                 'google_id' => $googleId,
@@ -221,7 +221,23 @@ class AuthService extends BaseService
                 'password' => null,
                 'email_verified_at' => now(),
             ]);
+            $this->ensureDefaultWallets($createdUser);
+
+            return $createdUser;
         });
+    }
+
+    private function ensureDefaultWallets(User $user): void
+    {
+        $user->wallets()->firstOrCreate(
+            ['name' => 'Main Wallet'],
+            ['balance' => 0]
+        );
+
+        $user->wallets()->firstOrCreate(
+            ['name' => 'Wishlist'],
+            ['balance' => 0]
+        );
     }
 
     private function issueTokens(User $user, bool $remember, array $meta): array

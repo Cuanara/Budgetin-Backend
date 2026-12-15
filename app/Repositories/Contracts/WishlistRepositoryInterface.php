@@ -30,7 +30,7 @@ interface WishlistRepositoryInterface extends BaseRepositoryInterface
     public function deductWishlistWalletBalance(Wallet $wallet, float $amount): Wallet;
 
     /**
-     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float}
+     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float, total_archived_amount: float}
      */
     public function getSummaryMetricsByUser(string $userId): array;
 

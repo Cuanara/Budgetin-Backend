@@ -30,14 +30,17 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
     {
         $wallets = Wallet::query()
             ->where('user_id', $userId)
-            ->get(['id', 'balance']);
+            ->get(['id', 'name', 'balance']);
 
         $walletIds = [];
         $totalBalance = 0.0;
 
         foreach ($wallets as $wallet) {
             $walletIds[] = (string) $wallet->id;
-            $totalBalance += (float) $wallet->balance;
+
+            if ($wallet->name !== WishlistRepository::WISHLIST_WALLET_NAME) {
+                $totalBalance += (float) $wallet->balance;
+            }
         }
 
         return [

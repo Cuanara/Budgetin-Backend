@@ -85,6 +85,7 @@ class WishlistController extends Controller
                 'wishlist_wallet_id' => $result['wishlist_wallet_id'],
                 'total_wishlist_savings' => $result['total_wishlist_savings'],
                 'remaining_needed_for_all_wishlists' => $result['remaining_needed_for_all_wishlists'],
+                'total_archived_amount' => $result['total_archived_amount'],
                 'active_count' => $result['active_count'],
                 'archived_count' => $result['archived_count'],
                 'expired_count' => $result['expired_count'],
@@ -215,7 +216,7 @@ class WishlistController extends Controller
             required: false,
             content: new OA\JsonContent(
                 properties: [
-                    new OA\Property(property: 'delay_days', type: 'integer', nullable: true, example: null, description: 'Opsional: durasi tunda baru (1-365 hari)'),
+                    new OA\Property(property: 'delay_days', type: 'integer', minimum: 7, nullable: true, example: null, description: 'Opsional: durasi tunda baru (7-365 hari)'),
                 ]
             )
         ),
