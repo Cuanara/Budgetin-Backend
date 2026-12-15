@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
-use App\Repositories\Contracts\FinancialReportRepositoryInterface;
 use App\Exports\FinancialReportExport;
+use App\Models\SavingsDeposit;
+use App\Models\SavingsGoal;
+use App\Repositories\Contracts\FinancialReportRepositoryInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 class FinancialReportService
@@ -14,6 +16,8 @@ class FinancialReportService
 
     /**
      * Membuat rekapitulasi laporan keuangan user.
+     *
+     * @return array<string, mixed>
      */
     public function generateReport(
         string $userId,
@@ -38,6 +42,22 @@ class FinancialReportService
             $endDate
         );
 
+        $savingsDeposits = $this->financialReportRepository->getSavingsDepositsByPeriod(
+            $userId,
+            $startDate,
+            $endDate
+        );
+
+        $savingsGoals = $this->financialReportRepository->getSavingsGoalsByUser($userId);
+        $currentBalance = $this->financialReportRepository->getTotalWalletBalance($userId);
+
+        $totalSavingsDeposit = (float) $savingsDeposits->sum(
+            fn (SavingsDeposit $deposit): float => (float) $deposit->amount
+        );
+        $totalCurrentSavings = (float) $savingsGoals->sum(
+            fn (SavingsGoal $goal): float => (float) $goal->current_amount
+        );
+
         return [
             'period' => [
                 'start_date' => $startDate,
@@ -47,18 +67,26 @@ class FinancialReportService
                 'total_income' => $totals['total_income'],
                 'total_expense' => $totals['total_expense'],
                 'balance_difference' => $totals['total_income'] - $totals['total_expense'],
+                'total_savings_deposit' => $totalSavingsDeposit,
+                'total_current_savings' => $totalCurrentSavings,
+                'current_balance' => $currentBalance,
             ],
             'transactions' => $transactions,
             'expense_by_category' => $expenseSummary,
+            'savings_goals' => $savingsGoals,
+            'savings_deposits' => $savingsDeposits,
         ];
     }
 
-         //Membuat file Excel laporan keuangan.
+    /**
+     * Membuat file Excel laporan keuangan.
+     *
+     * @param  array<string, mixed>  $report
+     */
+    public function exportReportToExcel(array $report): Spreadsheet
+    {
+        $export = new FinancialReportExport;
 
-        public function exportReportToExcel(array $report): Spreadsheet
-        {
-            $export = new FinancialReportExport();
-
-            return $export->generate($report);
-        }
+        return $export->generate($report);
+    }
 }
