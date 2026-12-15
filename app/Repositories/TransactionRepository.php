@@ -70,23 +70,33 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
     public function createWithWalletAndSavings(array $data, string $userId): Transaction
     {
         return DB::transaction(function () use ($data, $userId): Transaction {
-            $walletId = $data['wallet_id'] ?? null;
-            $wallet = null;
+           $source = $data['source'] ?? 'budget';
 
-            if ($walletId) {
-                $wallet = Wallet::where('id', $walletId)->where('user_id', $userId)->lockForUpdate()->first();
-            }
+            $walletName = $source === 'savings'
+                ? 'Tabungan'
+                : 'Main Wallet';
 
-            if (! $wallet) {
-                $wallet = Wallet::where('user_id', $userId)->lockForUpdate()->first();
-            }
+            $wallet = Wallet::where('user_id', $userId)
+                ->where('name', $walletName)
+                ->lockForUpdate()
+                ->first();
 
             if (! $wallet) {
                 $wallet = Wallet::create([
                     'user_id' => $userId,
-                    'name' => 'Main Wallet',
+                    'name' => $walletName,
                     'balance' => 0,
                 ]);
+            }
+
+            if (
+                ! empty($data['wallet_id'])
+                && $data['wallet_id'] !== $wallet->id
+            ) {
+                throw new TransactionException(
+                    'Wallet tidak sesuai dengan sumber transaksi.',
+                    422
+                );
             }
 
             $data['wallet_id'] = $wallet->id;
@@ -102,47 +112,63 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 $wallet->increment('balance', $amount);
             }
 
-            $savingsGoal = null;
+           $savingsGoal = null;
+
             if (! empty($data['savings_goal_id'])) {
-                $savingsGoal = $this->scopedSavingsGoalQuery($userId)
-                    ->where('id', $data['savings_goal_id'])
+                $savingsGoal = SavingsGoal::ownedBy($userId)
+                    ->whereKey($data['savings_goal_id'])
                     ->lockForUpdate()
                     ->first();
-            } elseif (! empty($data['category_id'])) {
-                $category = Category::query()
-                    ->whereKey($data['category_id'])
-                    ->first();
 
-                if ($category && (stripos($category->name, 'tabung') !== false || stripos($category->name, 'saving') !== false)) {
-                    $savingsGoal = $this->scopedSavingsGoalQuery($userId)
-                        ->where('status', 'active')
-                        ->lockForUpdate()
-                        ->first();
+                if (! $savingsGoal) {
+                    throw new TransactionException('Target tabungan tidak ditemukan.', 404);
                 }
             }
 
-            if ($savingsGoal) {
-                SavingsDeposit::create([
-                    'savings_goal_id' => $savingsGoal->id,
-                    'wallet_id' => $wallet->id,
-                    'amount' => $amount,
-                    'deposit_date' => $data['transaction_date'] ?? now()->toDateString(),
-                    'notes' => $data['description'] ?? $data['notes'] ?? 'Menabung dari transaksi',
-                ]);
+            if ($source === 'savings') {
+                if (! $savingsGoal) {
+                    throw new TransactionException('Target tabungan wajib dipilih.', 422);
+                }
 
-                $savingsGoal->increment('current_amount', $amount);
-                if ($savingsGoal->target_amount > 0 && $savingsGoal->current_amount >= $savingsGoal->target_amount) {
-                    $savingsGoal->status = 'completed';
-                    $savingsGoal->save();
+                if ($type === 'expense') {
+                    if ((float) $savingsGoal->current_amount < $amount) {
+                        throw new TransactionException('Saldo target tabungan tidak mencukupi.', 422);
+                    }
+
+                    $savingsGoal->decrement('current_amount', $amount);
+
+                    SavingsDeposit::create([
+                        'savings_goal_id' => $savingsGoal->id,
+                        'wallet_id' => $wallet->id,
+                        'amount' => $amount,
+                        'type' => 'withdrawal',
+                        'deposit_date' => $data['transaction_date'] ?? now()->toDateString(),
+                        'notes' => $data['description'] ?? $data['notes'] ?? 'Penarikan tabungan',
+                    ]);
+                } elseif ($type === 'income') {
+                    $savingsGoal->increment('current_amount', $amount);
+
+                    SavingsDeposit::create([
+                        'savings_goal_id' => $savingsGoal->id,
+                        'wallet_id' => $wallet->id,
+                        'amount' => $amount,
+                        'type' => 'deposit',
+                        'deposit_date' => $data['transaction_date'] ?? now()->toDateString(),
+                        'notes' => $data['description'] ?? $data['notes'] ?? 'Setoran tabungan',
+                    ]);
+                }
+
+                $savingsGoal->refresh();
+
+                if (
+                    $savingsGoal->target_amount > 0
+                    && $savingsGoal->current_amount >= $savingsGoal->target_amount
+                ) {
+                    $savingsGoal->update(['status' => 'completed']);
+                } elseif ($savingsGoal->status === 'completed') {
+                    $savingsGoal->update(['status' => 'active']);
                 }
             }
-
-            if (! empty($data['description']) && ! empty($data['notes']) && $data['description'] !== $data['notes']) {
-                $data['notes'] = $data['description'].' - '.$data['notes'];
-            } elseif (! empty($data['description']) && empty($data['notes'])) {
-                $data['notes'] = $data['description'];
-            }
-
             unset($data['savings_goal_id']);
 
             return $this->create($data);
