@@ -29,6 +29,7 @@ class FinancialReportService
         $walletSummary = $this->financialReportRepository->getUserWalletSummary($userId);
         $walletIds = $walletSummary['wallet_ids'];
         $currentBalance = $walletSummary['total_balance'];
+        $wishlistWalletBalance = $walletSummary['wishlist_balance'];
 
         $transactions = $this->financialReportRepository->getTransactionsForWalletsByPeriod(
             $walletIds,
@@ -89,9 +90,32 @@ class FinancialReportService
         }
 
         $totalCurrentSavings = 0.0;
+        $hasWishlistGoal = false;
+
         foreach ($savingsGoals as $goal) {
             /** @var SavingsGoal $goal */
+            if (strtolower(trim((string) $goal->name)) === 'wishlist') {
+                $hasWishlistGoal = true;
+                $syncedWishlistAmount = max((float) $goal->current_amount, $wishlistWalletBalance);
+                $goal->setAttribute('current_amount', $syncedWishlistAmount);
+
+                if ((float) $goal->target_amount <= 0) {
+                    $goal->setAttribute(
+                        'target_amount',
+                        $this->financialReportRepository->getActiveWishlistTargetTotal($userId)
+                    );
+                }
+
+                $totalCurrentSavings += $syncedWishlistAmount;
+
+                continue;
+            }
+
             $totalCurrentSavings += (float) $goal->current_amount;
+        }
+
+        if (! $hasWishlistGoal && $wishlistWalletBalance > 0) {
+            $totalCurrentSavings += $wishlistWalletBalance;
         }
 
         return [

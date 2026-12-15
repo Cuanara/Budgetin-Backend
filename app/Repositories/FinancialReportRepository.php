@@ -6,6 +6,7 @@ use App\Models\SavingsDeposit;
 use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\Wallet;
+use App\Models\Wishlist;
 use App\Repositories\Contracts\FinancialReportRepositoryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,9 +23,9 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
     }
 
     /**
-     * Mengambil daftar ID wallet dan total saldo milik user dalam satu query.
+     * Mengambil daftar ID wallet, total saldo utama, dan saldo wallet Wishlist milik user dalam satu query.
      *
-     * @return array{wallet_ids: array<int, string>, total_balance: float}
+     * @return array{wallet_ids: array<int, string>, total_balance: float, wishlist_balance: float}
      */
     public function getUserWalletSummary(string $userId): array
     {
@@ -34,11 +35,14 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
 
         $walletIds = [];
         $totalBalance = 0.0;
+        $wishlistBalance = 0.0;
 
         foreach ($wallets as $wallet) {
             $walletIds[] = (string) $wallet->id;
 
-            if ($wallet->name !== WishlistRepository::WISHLIST_WALLET_NAME) {
+            if ($wallet->name === WishlistRepository::WISHLIST_WALLET_NAME) {
+                $wishlistBalance += (float) $wallet->balance;
+            } else {
                 $totalBalance += (float) $wallet->balance;
             }
         }
@@ -46,6 +50,7 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
         return [
             'wallet_ids' => $walletIds,
             'total_balance' => $totalBalance,
+            'wishlist_balance' => $wishlistBalance,
         ];
     }
 
@@ -274,5 +279,16 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
     public function getTotalWalletBalance(string $userId): float
     {
         return $this->getUserWalletSummary($userId)['total_balance'];
+    }
+
+    /**
+     * Menghitung total target harga seluruh wishlist aktif milik user.
+     */
+    public function getActiveWishlistTargetTotal(string $userId): float
+    {
+        return (float) Wishlist::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', ['delayed', 'pending_decision'])
+            ->sum('price');
     }
 }

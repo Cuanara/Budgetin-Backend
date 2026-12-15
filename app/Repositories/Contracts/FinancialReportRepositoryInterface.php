@@ -13,9 +13,9 @@ use Illuminate\Database\Eloquent\Collection;
 interface FinancialReportRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Mengambil daftar ID wallet dan total saldo milik user dalam satu query.
+     * Mengambil daftar ID wallet, total saldo utama, dan saldo wallet Wishlist milik user dalam satu query.
      *
-     * @return array{wallet_ids: array<int, string>, total_balance: float}
+     * @return array{wallet_ids: array<int, string>, total_balance: float, wishlist_balance: float}
      */
     public function getUserWalletSummary(string $userId): array;
 
@@ -88,4 +88,6 @@ interface FinancialReportRepositoryInterface extends BaseRepositoryInterface
     public function getSavingsGoalsByUser(string $userId): Collection;
 
     public function getTotalWalletBalance(string $userId): float;
+
+    public function getActiveWishlistTargetTotal(string $userId): float;
 }
