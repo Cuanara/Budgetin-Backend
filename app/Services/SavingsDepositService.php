@@ -100,7 +100,7 @@ class SavingsDepositService
                 if (empty($data['notes'])) {
                     $data['notes'] = 'Setoran Wishlist: '.$wishlist->item_name;
                 }
-            } else {
+            } elseif ((float) $savingsGoal->target_amount > 0) {
                 $remainingAmount =
                     (float) $savingsGoal->target_amount
                     - (float) $savingsGoal->current_amount;
@@ -133,8 +133,17 @@ class SavingsDepositService
             $updatedSavingsGoal = $this->savingsDepositRepository
                 ->increaseSavingsGoalAmount($savingsGoal, $amount);
 
+            $isWishlistGoal = $wishlistId !== null
+                || strtolower(trim((string) $savingsGoal->name)) === 'wishlist';
+
+            if ($isWishlistGoal) {
+                $this->savingsDepositRepository
+                    ->increaseWishlistWalletBalance($userId, $amount);
+            }
+
             if (
-                $wishlistId === null
+                ! $isWishlistGoal
+                && (float) $updatedSavingsGoal->target_amount > 0
                 && (float) $updatedSavingsGoal->current_amount
                 >= (float) $updatedSavingsGoal->target_amount
             ) {

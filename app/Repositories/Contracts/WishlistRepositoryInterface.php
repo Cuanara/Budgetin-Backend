@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\SavingsGoal;
+use App\Models\Wallet;
 use App\Models\Wishlist;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +16,23 @@ interface WishlistRepositoryInterface extends BaseRepositoryInterface
     /**
      * @return Collection<int, Wishlist>
      */
-    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null, ?string $category = null): Collection;
+    public function getAllByUser(
+        string $userId,
+        ?string $tab = null,
+        ?string $sort = null,
+        ?string $category = null,
+        ?string $search = null,
+        ?string $filter = null
+    ): Collection;
+
+    public function getOrCreateWishlistWallet(string $userId, bool $lockForUpdate = false): Wallet;
+
+    public function deductWishlistWalletBalance(Wallet $wallet, float $amount): Wallet;
+
+    /**
+     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float}
+     */
+    public function getSummaryMetricsByUser(string $userId): array;
 
     public function getTotalSavedAmountByUser(string $userId): float;
 

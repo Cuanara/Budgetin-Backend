@@ -6,6 +6,7 @@ use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wishlist\ConfirmPurchaseWishlistRequest;
 use App\Http\Requests\Wishlist\IndexWishlistRequest;
+use App\Http\Requests\Wishlist\MoveWishlistToSavingsRequest;
 use App\Http\Requests\Wishlist\StoreWishlistRequest;
 use App\Http\Requests\Wishlist\UnarchiveWishlistRequest;
 use App\Http\Resources\WishlistResource;
@@ -47,6 +48,20 @@ class WishlistController extends Controller
                 description: 'Filter kategori wishlist',
                 schema: new OA\Schema(type: 'string', enum: ['Barang', 'Non Barang'])
             ),
+            new OA\Parameter(
+                name: 'search',
+                in: 'query',
+                required: false,
+                description: 'Cari wishlist berdasarkan nama item',
+                schema: new OA\Schema(type: 'string')
+            ),
+            new OA\Parameter(
+                name: 'filter',
+                in: 'query',
+                required: false,
+                description: 'Filter status sesuai dropdown: delay_not_ended, delay_ended, achieved, not_achieved',
+                schema: new OA\Schema(type: 'string', enum: ['delay_not_ended', 'delay_ended', 'achieved', 'not_achieved'])
+            ),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Data wishlist berhasil diambil.'),
@@ -59,16 +74,23 @@ class WishlistController extends Controller
         $tab = $validated['tab'] ?? null;
         $sort = $validated['sort'] ?? null;
         $category = $validated['category'] ?? null;
+        $search = $validated['search'] ?? null;
+        $filter = $validated['filter'] ?? null;
 
-        $result = $this->wishlistService->getAll($tab, $sort, $category);
+        $result = $this->wishlistService->getAll($tab, $sort, $category, $search, $filter);
 
         return ResponseHelper::success(
-        [
-            'items' => WishlistResource::collection($result['items']),
-            'total_wishlist_savings' => $result['total_wishlist_savings'],
-        ],
+            [
+                'items' => WishlistResource::collection($result['items']),
+                'wishlist_wallet_id' => $result['wishlist_wallet_id'],
+                'total_wishlist_savings' => $result['total_wishlist_savings'],
+                'remaining_needed_for_all_wishlists' => $result['remaining_needed_for_all_wishlists'],
+                'active_count' => $result['active_count'],
+                'archived_count' => $result['archived_count'],
+                'expired_count' => $result['expired_count'],
+            ],
             'Data wishlist berhasil diambil.'
-    );
+        );
     }
 
     #[OA\Post(
@@ -102,7 +124,7 @@ class WishlistController extends Controller
     {
         $wishlist = $this->wishlistService->create($request->validated());
 
-            return ResponseHelper::success(
+        return ResponseHelper::success(
             new WishlistResource($wishlist),
             'Wishlist berhasil ditambahkan.',
             201
@@ -212,6 +234,41 @@ class WishlistController extends Controller
         return ResponseHelper::success(
             new WishlistResource($wishlist),
             'Wishlist berhasil diaktifkan kembali.'
+        );
+    }
+
+    #[OA\Post(
+        path: '/api/wishlists/{id}/move-to-savings',
+        summary: 'Masukkan wishlist ke daftar Tabungan (dropdown Wishlist)',
+        description: 'Menandai wishlist agar tampil di bawah dropdown Wishlist pada halaman Tabungan sambil tetap tampil di halaman Wishlist, serta menyimpan opsi notifikasi saat saldo cukup.',
+        tags: ['Wishlist'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'UUID wishlist', schema: new OA\Schema(type: 'string', format: 'uuid')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'notify_when_sufficient', type: 'boolean', nullable: true, example: true, description: 'Aktifkan notifikasi saat saldo dompet wishlist mencukupi'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Wishlist berhasil dimasukkan ke tabungan.'),
+            new OA\Response(response: 401, description: 'Unauthenticated.'),
+            new OA\Response(response: 404, description: 'Wishlist tidak ditemukan.'),
+            new OA\Response(response: 422, description: 'Wishlist tidak dapat dimasukkan ke tabungan.'),
+        ]
+    )]
+    public function moveToSavings(MoveWishlistToSavingsRequest $request, string $id): JsonResponse
+    {
+        $notifyWhenSufficient = (bool) ($request->validated('notify_when_sufficient') ?? false);
+        $wishlist = $this->wishlistService->moveToSavings($id, $notifyWhenSufficient);
+
+        return ResponseHelper::success(
+            new WishlistResource($wishlist),
+            'Wishlist berhasil dimasukkan ke tabungan.'
         );
     }
 

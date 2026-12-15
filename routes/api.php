@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\FinancialReportController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SavingsDepositController;
@@ -13,6 +12,7 @@ use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\SubcategoryController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +54,8 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::prefix('wishlists')->group(function () {
         Route::post('/{id}/archive', [WishlistController::class, 'archive']);
         Route::post('/{id}/unarchive', [WishlistController::class, 'unarchive']);
+        Route::post('/{id}/move-to-savings', [WishlistController::class, 'moveToSavings'])
+            ->middleware('throttle:sensitive-write');
         Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase'])
             ->middleware('throttle:sensitive-write');
     });

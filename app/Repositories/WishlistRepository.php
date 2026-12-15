@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\SavingsGoal;
+use App\Models\Wallet;
 use App\Models\Wishlist;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use Carbon\Carbon;
@@ -13,51 +14,97 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class WishlistRepository extends BaseRepository implements WishlistRepositoryInterface
 {
+    public const WISHLIST_WALLET_NAME = 'Wishlist';
+
     protected function model(): string
     {
         return Wishlist::class;
     }
 
+    public function getOrCreateWishlistWallet(string $userId, bool $lockForUpdate = false): Wallet
+    {
+        $query = Wallet::query()
+            ->where('user_id', $userId)
+            ->where('name', self::WISHLIST_WALLET_NAME);
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $wallet = $query->first();
+
+        if ($wallet !== null) {
+            return $wallet;
+        }
+
+        return Wallet::query()->create([
+            'user_id' => $userId,
+            'name' => self::WISHLIST_WALLET_NAME,
+            'balance' => 0,
+        ]);
+    }
+
+    public function deductWishlistWalletBalance(Wallet $wallet, float $amount): Wallet
+    {
+        $newBalance = max(0.0, (float) $wallet->balance - $amount);
+        $wallet->balance = $newBalance;
+        $wallet->save();
+
+        return $wallet->refresh();
+    }
+
     public function syncExpiredWishlistsForUser(string $userId): void
     {
-        $today = Carbon::today();
+        $todayWib = Carbon::today('Asia/Jakarta')->toDateString();
 
-        $expiredWishlists = Wishlist::where('user_id', $userId)
+        // Sesuai desain: saat masa tunda berakhir, status menjadi pending_decision
+        // (Masa Tunda Selesai) baik saldo cukup maupun belum cukup.
+        Wishlist::where('user_id', $userId)
             ->where('status', 'delayed')
             ->whereNotNull('delay_until')
-            ->whereDate('delay_until', '<=', $today)
-            ->get();
-
-        foreach ($expiredWishlists as $wishlist) {
-            if ((float) $wishlist->saved_amount >= (float) $wishlist->price) {
-                $wishlist->status = 'pending_decision';
-            } else {
-                $wishlist->status = 'archived';
-                $wishlist->paused_remaining_days = null;
-                $wishlist->archived_at = Carbon::now('Asia/Jakarta');
-            }
-            $wishlist->save();
-        }
+            ->whereDate('delay_until', '<=', $todayWib)
+            ->update([
+                'status' => 'pending_decision',
+            ]);
     }
 
     /**
      * @return Collection<int, Wishlist>
      */
-    public function getAllByUser(string $userId, ?string $tab = null, ?string $sort = null, ?string $category = null): Collection
-    {
+    public function getAllByUser(
+        string $userId,
+        ?string $tab = null,
+        ?string $sort = null,
+        ?string $category = null,
+        ?string $search = null,
+        ?string $filter = null
+    ): Collection {
         $query = Wishlist::where('user_id', $userId);
 
-        if ($tab === 'active') {
-            $query->whereIn('status', ['delayed', 'pending_decision']);
-        } elseif ($tab === 'archived') {
+        if ($tab === 'archived') {
             $query->where('status', 'archived');
         } elseif ($tab === 'bought') {
             $query->where('status', 'bought');
+        } elseif ($tab === 'active' || $tab === null) {
+            // Sesuai desain halaman Wishlist: tab Aktif menampilkan delayed, pending_decision, dan Tercapai (bought)
+            $query->whereIn('status', ['delayed', 'pending_decision', 'bought']);
         }
 
-        if ($category !== null) {
+        if ($category !== null && trim($category) !== '') {
             $query->where('category', $category);
         }
+
+        if ($search !== null && trim($search) !== '') {
+            $query->where('item_name', 'like', '%'.trim($search).'%');
+        }
+
+        match ($filter) {
+            'delay_not_ended' => $query->where('status', 'delayed'),
+            'delay_ended' => $query->where('status', 'pending_decision'),
+            'achieved' => $query->where('status', 'bought'),
+            'not_achieved' => $query->whereIn('status', ['delayed', 'pending_decision']),
+            default => null,
+        };
 
         match ($sort) {
             'oldest' => $query->orderBy('created_at', 'asc'),
@@ -65,18 +112,45 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
             'price_desc' => $query->orderBy('price', 'desc'),
             'delay_asc' => $query->orderByRaw('CASE WHEN delay_until IS NULL THEN 1 ELSE 0 END, delay_until ASC'),
             'delay_desc' => $query->orderByRaw('CASE WHEN delay_until IS NULL THEN 1 ELSE 0 END, delay_until DESC'),
-            'progress_desc' => $query->orderByRaw('CASE WHEN price > 0 THEN (saved_amount / price) ELSE 0 END DESC'),
-            default => $query->orderBy('created_at', 'desc'),
+            'progress_desc' => $query->orderByRaw('CASE WHEN price > 0 THEN price ELSE 999999999999 END ASC'),
+            default => $query->orderByRaw("CASE WHEN status = 'bought' THEN 1 ELSE 0 END ASC")->orderBy('created_at', 'desc'),
         };
 
         return $query->get();
     }
 
+    /**
+     * @return array{active_count: int, archived_count: int, expired_count: int, total_active_target: float}
+     */
+    public function getSummaryMetricsByUser(string $userId): array
+    {
+        $activeCount = Wishlist::where('user_id', $userId)
+            ->whereIn('status', ['delayed', 'pending_decision', 'bought'])
+            ->count();
+
+        $archivedCount = Wishlist::where('user_id', $userId)
+            ->where('status', 'archived')
+            ->count();
+
+        $expiredCount = Wishlist::where('user_id', $userId)
+            ->where('status', 'pending_decision')
+            ->count();
+
+        $totalActiveTarget = (float) Wishlist::where('user_id', $userId)
+            ->whereIn('status', ['delayed', 'pending_decision'])
+            ->sum('price');
+
+        return [
+            'active_count' => $activeCount,
+            'archived_count' => $archivedCount,
+            'expired_count' => $expiredCount,
+            'total_active_target' => $totalActiveTarget,
+        ];
+    }
+
     public function getTotalSavedAmountByUser(string $userId): float
     {
-        return (float) Wishlist::where('user_id', $userId)
-            ->whereIn('status', ['delayed', 'pending_decision', 'archived'])
-            ->sum('saved_amount');
+        return (float) $this->getOrCreateWishlistWallet($userId)->balance;
     }
 
     public function findByUser(string $id, string $userId): Wishlist

@@ -18,15 +18,36 @@ class WishlistResource extends JsonResource
     public function toArray(Request $request): array
     {
         $price = (float) $this->price;
-        $savedAmount = (float) $this->saved_amount;
-        $progressPercentage = $price > 0 ? min(100, round(($savedAmount / $price) * 100, 1)) : 0.0;
+        $walletBalance = (float) ($this->wishlist_wallet_balance ?? $this->saved_amount ?? 0);
+        $shortfall = max(0.0, $price - $walletBalance);
+        $remainingAfterPurchase = max(0.0, $walletBalance - $price);
+        $isBalanceSufficient = $walletBalance >= $price;
+        $progressPercentage = $this->status === 'bought'
+            ? 100.0
+            : ($price > 0 ? min(100.0, round(($walletBalance / $price) * 100, 1)) : 0.0);
+
         $delayUntil = Carbon::parse($this->delay_until);
+        $delayDays = max(1, (int) $this->delay_days);
 
         if ($this->status === 'archived') {
             $remainingDays = (int) ($this->paused_remaining_days ?? 0);
+        } elseif ($this->status === 'bought' || $this->status === 'pending_decision') {
+            $remainingDays = 0;
         } else {
             $remainingDays = max(0, (int) Carbon::today('Asia/Jakarta')->diffInDays($delayUntil->copy()->startOfDay(), false));
         }
+
+        $statusLabel = match ($this->status) {
+            'bought' => 'Tercapai',
+            'pending_decision' => 'Masa Tunda Selesai',
+            'archived' => 'Diarsipkan',
+            default => "Masa Tunda Sisa {$remainingDays} Hari",
+        };
+
+        $suggestedDays = $shortfall > 0 ? max($delayDays, 30) : 0;
+        $suggestedDailyAmount = $shortfall > 0 && $suggestedDays > 0
+            ? ceil($shortfall / $suggestedDays)
+            : 0.0;
 
         return [
             'id' => $this->id,
@@ -36,16 +57,27 @@ class WishlistResource extends JsonResource
             'purchase_url' => $this->purchase_url,
             'price' => $price,
             'target_budget' => $price,
-            'saved_amount' => $savedAmount,
-            'remaining_amount' => max(0.0, $price - $savedAmount),
+            'wishlist_wallet_balance' => $walletBalance,
+            'saved_amount' => $walletBalance,
+            'remaining_amount' => $shortfall,
+            'shortfall' => $shortfall,
+            'remaining_after_purchase' => $remainingAfterPurchase,
+            'is_balance_sufficient' => $isBalanceSufficient,
             'progress_percentage' => $progressPercentage,
+            'daily_saving_suggestion' => [
+                'daily_amount' => (float) $suggestedDailyAmount,
+                'days' => $suggestedDays,
+            ],
             'delay_days' => (int) $this->delay_days,
             'delay_until' => $delayUntil->format('Y-m-d'),
             'remaining_days' => $remainingDays,
             'is_countdown_paused' => $this->status === 'archived',
             'is_ready_to_decide' => $this->status === 'pending_decision',
+            'in_savings' => (bool) $this->in_savings,
+            'notify_when_sufficient' => (bool) $this->notify_when_sufficient,
             'notes' => $this->notes,
             'status' => $this->status,
+            'status_label' => $statusLabel,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

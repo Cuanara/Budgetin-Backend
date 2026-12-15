@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exports\FinancialReportExport;
 use App\Models\SavingsDeposit;
 use App\Models\SavingsGoal;
+use App\Models\Transaction;
 use App\Repositories\Contracts\FinancialReportRepositoryInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
@@ -15,7 +16,8 @@ class FinancialReportService
     ) {}
 
     /**
-     * Membuat rekapitulasi laporan keuangan user.
+     * Membuat rekapitulasi laporan keuangan user dengan single-pass aggregation
+     * agar meminimalkan query berulang ke database.
      *
      * @return array<string, mixed>
      */
@@ -24,39 +26,73 @@ class FinancialReportService
         string $startDate,
         string $endDate
     ): array {
-        $totals = $this->financialReportRepository->getTotalsByPeriod(
-            $userId,
+        $walletSummary = $this->financialReportRepository->getUserWalletSummary($userId);
+        $walletIds = $walletSummary['wallet_ids'];
+        $currentBalance = $walletSummary['total_balance'];
+
+        $transactions = $this->financialReportRepository->getTransactionsForWalletsByPeriod(
+            $walletIds,
             $startDate,
             $endDate
         );
 
-        $transactions = $this->financialReportRepository->getTransactionsByPeriod(
+        // Hitung total pemasukan, pengeluaran, dan ringkasan per kategori dalam 1 kali iterasi
+        $totalIncome = 0.0;
+        $totalExpense = 0.0;
+        /** @var array<string, array{category_id: string, category_name: string, total_amount: float}> $expenseByCategoryMap */
+        $expenseByCategoryMap = [];
+
+        foreach ($transactions as $transaction) {
+            /** @var Transaction $transaction */
+            $amount = (float) $transaction->amount;
+
+            if ($transaction->type === 'income') {
+                $totalIncome += $amount;
+            } elseif ($transaction->type === 'expense') {
+                $totalExpense += $amount;
+
+                if ($transaction->category !== null) {
+                    $categoryId = (string) $transaction->category->id;
+
+                    if (! isset($expenseByCategoryMap[$categoryId])) {
+                        $expenseByCategoryMap[$categoryId] = [
+                            'category_id' => $categoryId,
+                            'category_name' => (string) $transaction->category->name,
+                            'total_amount' => 0.0,
+                        ];
+                    }
+
+                    $expenseByCategoryMap[$categoryId]['total_amount'] += $amount;
+                }
+            }
+        }
+
+        $expenseSummary = array_values($expenseByCategoryMap);
+        usort(
+            $expenseSummary,
+            static fn (array $a, array $b): int => $b['total_amount'] <=> $a['total_amount']
+        );
+
+        $savingsDeposits = $this->financialReportRepository->getSavingsDepositsForWalletsByPeriod(
             $userId,
+            $walletIds,
             $startDate,
             $endDate
         );
 
-        $expenseSummary = $this->financialReportRepository->getExpenseSummaryByCategory(
-            $userId,
-            $startDate,
-            $endDate
-        );
+        $savingsGoals = $this->financialReportRepository->getSavingsGoalsForWallets($userId, $walletIds);
 
-        $savingsDeposits = $this->financialReportRepository->getSavingsDepositsByPeriod(
-            $userId,
-            $startDate,
-            $endDate
-        );
+        $totalSavingsDeposit = 0.0;
+        foreach ($savingsDeposits as $deposit) {
+            /** @var SavingsDeposit $deposit */
+            $totalSavingsDeposit += (float) $deposit->amount;
+        }
 
-        $savingsGoals = $this->financialReportRepository->getSavingsGoalsByUser($userId);
-        $currentBalance = $this->financialReportRepository->getTotalWalletBalance($userId);
-
-        $totalSavingsDeposit = (float) $savingsDeposits->sum(
-            fn (SavingsDeposit $deposit): float => (float) $deposit->amount
-        );
-        $totalCurrentSavings = (float) $savingsGoals->sum(
-            fn (SavingsGoal $goal): float => (float) $goal->current_amount
-        );
+        $totalCurrentSavings = 0.0;
+        foreach ($savingsGoals as $goal) {
+            /** @var SavingsGoal $goal */
+            $totalCurrentSavings += (float) $goal->current_amount;
+        }
 
         return [
             'period' => [
@@ -64,9 +100,9 @@ class FinancialReportService
                 'end_date' => $endDate,
             ],
             'summary' => [
-                'total_income' => $totals['total_income'],
-                'total_expense' => $totals['total_expense'],
-                'balance_difference' => $totals['total_income'] - $totals['total_expense'],
+                'total_income' => $totalIncome,
+                'total_expense' => $totalExpense,
+                'balance_difference' => $totalIncome - $totalExpense,
                 'total_savings_deposit' => $totalSavingsDeposit,
                 'total_current_savings' => $totalCurrentSavings,
                 'current_balance' => $currentBalance,
