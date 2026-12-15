@@ -99,9 +99,36 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 );
             }
 
-            $data['wallet_id'] = $wallet->id;
-            $amount = (float) $data['amount'];
-            $type = $data['type'];
+           $data['wallet_id'] = $wallet->id;
+
+                $duplicateQuery = Transaction::query()
+                    ->where('wallet_id', $wallet->id)
+                    ->where('type', $data['type'])
+                    ->where('source', $source)
+                    ->where('amount', $data['amount'])
+                    ->where('created_at', '>=', now()->subMinute());
+
+                if (empty($data['category_id'])) {
+                    $duplicateQuery->whereNull('category_id');
+                } else {
+                    $duplicateQuery->where('category_id', $data['category_id']);
+                }
+
+                if (empty($data['savings_goal_id'])) {
+                    $duplicateQuery->whereNull('savings_goal_id');
+                } else {
+                    $duplicateQuery->where('savings_goal_id', $data['savings_goal_id']);
+                }
+
+                if ($duplicateQuery->exists()) {
+                    throw new TransactionException(
+                        'Transaksi yang sama sudah tercatat dalam 1 menit terakhir.',
+                        422
+                    );
+                }
+
+                $amount = (float) $data['amount'];
+                $type = $data['type'];
 
             if ($type === 'expense') {
                 if ((float) $wallet->balance < $amount) {
