@@ -17,7 +17,9 @@ class Transaction extends Model
     protected $fillable = [
         'wallet_id',
         'category_id',
+        'savings_goal_id',
         'type',
+        'source',
         'amount',
         'transaction_date',
         'notes',
@@ -82,5 +84,10 @@ class Transaction extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function savingsGoal(): BelongsTo
+    {
+        return $this->belongsTo(SavingsGoal::class);
     }
 }

@@ -18,6 +18,7 @@ class SavingsDeposit extends Model
         'savings_goal_id',
         'wallet_id',
         'amount',
+        'type',
         'deposit_date',
         'notes',
     ];
