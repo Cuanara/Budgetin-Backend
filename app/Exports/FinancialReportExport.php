@@ -14,6 +14,45 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class FinancialReportExport
 {
+    private const CURRENCY_FORMAT = '"Rp" #,##0.00';
+
+    /** @var array<string, mixed> */
+    private const TITLE_STYLE = [
+        'font' => [
+            'bold' => true,
+            'size' => 16,
+            'color' => ['rgb' => 'FFFFFF'],
+        ],
+        'fill' => [
+            'fillType' => Fill::FILL_SOLID,
+            'startColor' => ['rgb' => '2563EB'],
+        ],
+        'alignment' => [
+            'horizontal' => Alignment::HORIZONTAL_CENTER,
+        ],
+    ];
+
+    /** @var array<string, mixed> */
+    private const HEADER_STYLE = [
+        'font' => [
+            'bold' => true,
+            'color' => ['rgb' => 'FFFFFF'],
+        ],
+        'fill' => [
+            'fillType' => Fill::FILL_SOLID,
+            'startColor' => ['rgb' => '2563EB'],
+        ],
+        'alignment' => [
+            'horizontal' => Alignment::HORIZONTAL_CENTER,
+        ],
+        'borders' => [
+            'bottom' => [
+                'borderStyle' => Border::BORDER_THIN,
+                'color' => ['rgb' => 'D1D5DB'],
+            ],
+        ],
+    ];
+
     /**
      * @param  array<string, mixed>  $report
      */
@@ -23,7 +62,17 @@ class FinancialReportExport
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Laporan Keuangan');
 
-        // Judul, periode, dan ringkasan keuangan (termasuk tabungan)
+        // Lebar kolom minimum default agar tidak perlu setAutoSize() yang lambat di PhpSpreadsheet
+        $columnWidths = [
+            'A' => 34.0,
+            'B' => 22.0,
+            'C' => 20.0,
+            'D' => 20.0,
+            'E' => 20.0,
+            'F' => 26.0,
+        ];
+
+        // Judul, periode, dan ringkasan keuangan (termasuk tabungan & sisa saldo)
         $sheet->fromArray([
             ['LAPORAN KEUANGAN BUDGETIN'],
             [
@@ -55,12 +104,22 @@ class FinancialReportExport
         $number = 1;
 
         foreach ($report['expense_by_category'] as $category) {
-            /** @var Transaction $category */
+            if (is_array($category)) {
+                $categoryName = (string) ($category['category_name'] ?? 'Tanpa Kategori');
+                $categoryAmount = (float) ($category['total_amount'] ?? 0);
+            } else {
+                /** @var Transaction $category */
+                $categoryName = (string) $category->getAttribute('category_name');
+                $categoryAmount = (float) $category->getAttribute('total_amount');
+            }
+
             $categoryRows[] = [
                 $number++,
-                (string) $category->getAttribute('category_name'),
-                (float) $category->getAttribute('total_amount'),
+                $categoryName,
+                $categoryAmount,
             ];
+
+            $columnWidths['E'] = max($columnWidths['E'], $this->estimateWidth($categoryName, 40.0));
         }
 
         if ($categoryRows !== []) {
@@ -84,14 +143,20 @@ class FinancialReportExport
 
         foreach ($report['transactions'] as $transaction) {
             /** @var Transaction $transaction */
+            $categoryName = $transaction->category->name ?? 'Tanpa Kategori';
+            $notes = $transaction->description ?? '-';
+
             $transactionRows[] = [
                 $number++,
                 $transaction->transaction_date->format('d-m-Y'),
                 $transaction->type === 'income' ? 'Pemasukan' : 'Pengeluaran',
-                $transaction->category->name ?? 'Tanpa Kategori',
+                $categoryName,
                 (float) $transaction->amount,
-                $transaction->description ?? '-',
+                $notes,
             ];
+
+            $columnWidths['D'] = max($columnWidths['D'], $this->estimateWidth($categoryName, 36.0));
+            $columnWidths['F'] = max($columnWidths['F'], $this->estimateWidth($notes, 48.0));
         }
 
         if ($transactionRows !== []) {
@@ -133,6 +198,8 @@ class FinancialReportExport
                 number_format($progress, 1).'%',
                 $this->formatGoalStatus((string) $goal->status),
             ];
+
+            $columnWidths['B'] = max($columnWidths['B'], $this->estimateWidth($goal->name, 36.0));
         }
 
         if ($savingsGoalRows !== []) {
@@ -164,6 +231,7 @@ class FinancialReportExport
             $goalStatus = isset($deposit->savingsGoal->status)
                 ? $this->formatGoalStatus((string) $deposit->savingsGoal->status)
                 : '-';
+            $depositNotes = $deposit->notes ?? '-';
 
             $savingsDepositRows[] = [
                 $number++,
@@ -171,78 +239,78 @@ class FinancialReportExport
                 $goalName,
                 $goalStatus,
                 (float) $deposit->amount,
-                $deposit->notes ?? '-',
+                $depositNotes,
             ];
+
+            $columnWidths['C'] = max($columnWidths['C'], $this->estimateWidth($goalName, 36.0));
+            $columnWidths['F'] = max($columnWidths['F'], $this->estimateWidth($depositNotes, 48.0));
         }
 
         if ($savingsDepositRows !== []) {
             $sheet->fromArray($savingsDepositRows, null, "A{$savingsDepositDataRow}", true);
         }
 
-        // Styling judul utama
-        $sheet->getStyle('A1:F1')->applyFromArray([
-            'font' => [
-                'bold' => true,
-                'size' => 16,
-                'color' => ['rgb' => 'FFFFFF'],
-            ],
-            'fill' => [
-                'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '2563EB'],
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-        ]);
+        // Styling judul utama & header tabel
+        $sheet->getStyle('A1:F1')->applyFromArray(self::TITLE_STYLE);
 
-        // Styling header tabel
-        $this->styleHeader($sheet, 'A4:B4');
-        $this->styleHeader($sheet, 'D4:F4');
-        $this->styleHeader($sheet, 'D5:F5');
-        $this->styleHeader($sheet, "A{$transactionTitleRow}:F{$transactionTitleRow}");
-        $this->styleHeader($sheet, "A{$transactionHeaderRow}:F{$transactionHeaderRow}");
-        $this->styleHeader($sheet, "A{$savingsGoalTitleRow}:F{$savingsGoalTitleRow}");
-        $this->styleHeader($sheet, "A{$savingsGoalHeaderRow}:F{$savingsGoalHeaderRow}");
-        $this->styleHeader($sheet, "A{$savingsDepositTitleRow}:F{$savingsDepositTitleRow}");
-        $this->styleHeader($sheet, "A{$savingsDepositHeaderRow}:F{$savingsDepositHeaderRow}");
+        $headerRanges = [
+            'A4:B4',
+            'D4:F4',
+            'D5:F5',
+            "A{$transactionTitleRow}:F{$transactionTitleRow}",
+            "A{$transactionHeaderRow}:F{$transactionHeaderRow}",
+            "A{$savingsGoalTitleRow}:F{$savingsGoalTitleRow}",
+            "A{$savingsGoalHeaderRow}:F{$savingsGoalHeaderRow}",
+            "A{$savingsDepositTitleRow}:F{$savingsDepositTitleRow}",
+            "A{$savingsDepositHeaderRow}:F{$savingsDepositHeaderRow}",
+        ];
+
+        foreach ($headerRanges as $range) {
+            $this->styleHeader($sheet, $range);
+        }
 
         // Format mata uang
         $sheet->getStyle('B5:B10')
             ->getNumberFormat()
-            ->setFormatCode('"Rp" #,##0.00');
+            ->setFormatCode(self::CURRENCY_FORMAT);
 
         if ($categoryRows !== []) {
             $sheet->getStyle('F6:F'.(5 + count($categoryRows)))
                 ->getNumberFormat()
-                ->setFormatCode('"Rp" #,##0.00');
+                ->setFormatCode(self::CURRENCY_FORMAT);
         }
 
         if ($transactionRows !== []) {
             $sheet->getStyle("E{$transactionDataRow}:E".($transactionDataRow + count($transactionRows) - 1))
                 ->getNumberFormat()
-                ->setFormatCode('"Rp" #,##0.00');
+                ->setFormatCode(self::CURRENCY_FORMAT);
         }
 
         if ($savingsGoalRows !== []) {
             $goalLastRow = $savingsGoalDataRow + count($savingsGoalRows) - 1;
             $sheet->getStyle("C{$savingsGoalDataRow}:D{$goalLastRow}")
                 ->getNumberFormat()
-                ->setFormatCode('"Rp" #,##0.00');
+                ->setFormatCode(self::CURRENCY_FORMAT);
         }
 
         if ($savingsDepositRows !== []) {
             $depositLastRow = $savingsDepositDataRow + count($savingsDepositRows) - 1;
             $sheet->getStyle("E{$savingsDepositDataRow}:E{$depositLastRow}")
                 ->getNumberFormat()
-                ->setFormatCode('"Rp" #,##0.00');
+                ->setFormatCode(self::CURRENCY_FORMAT);
         }
 
-        // Lebar kolom otomatis
-        foreach (range('A', 'F') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
+        // Terapkan lebar kolom yang dihitung cepat dalam satu iterasi
+        foreach ($columnWidths as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
         }
 
         return $spreadsheet;
+    }
+
+    private function estimateWidth(string $text, float $maxWidth): float
+    {
+        return min($maxWidth, (float) (mb_strlen($text) + 4));
     }
 
     private function formatGoalStatus(string $status): string
@@ -257,24 +325,6 @@ class FinancialReportExport
 
     private function styleHeader(Worksheet $sheet, string $range): void
     {
-        $sheet->getStyle($range)->applyFromArray([
-            'font' => [
-                'bold' => true,
-                'color' => ['rgb' => 'FFFFFF'],
-            ],
-            'fill' => [
-                'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '2563EB'],
-            ],
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-            ],
-            'borders' => [
-                'bottom' => [
-                    'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['rgb' => 'D1D5DB'],
-                ],
-            ],
-        ]);
+        $sheet->getStyle($range)->applyFromArray(self::HEADER_STYLE);
     }
 }

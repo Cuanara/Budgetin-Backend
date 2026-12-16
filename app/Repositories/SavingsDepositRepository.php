@@ -44,6 +44,8 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
     {
         $wallet = Wallet::query()
             ->where('user_id', $userId)
+            ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
+            ->orderByRaw("CASE WHEN name = 'Main Wallet' THEN 0 ELSE 1 END")
             ->lockForUpdate()
             ->first();
 
@@ -61,6 +63,27 @@ class SavingsDepositRepository implements SavingsDepositRepositoryInterface
     public function deductWalletBalance(Wallet $wallet, float $amount): Wallet
     {
         $wallet->decrement('balance', $amount);
+
+        return $wallet->refresh();
+    }
+
+    public function increaseWishlistWalletBalance(string $userId, float $amount): Wallet
+    {
+        $wallet = Wallet::query()
+            ->where('user_id', $userId)
+            ->where('name', WishlistRepository::WISHLIST_WALLET_NAME)
+            ->lockForUpdate()
+            ->first();
+
+        if ($wallet === null) {
+            return Wallet::query()->create([
+                'user_id' => $userId,
+                'name' => WishlistRepository::WISHLIST_WALLET_NAME,
+                'balance' => $amount,
+            ]);
+        }
+
+        $wallet->increment('balance', $amount);
 
         return $wallet->refresh();
     }

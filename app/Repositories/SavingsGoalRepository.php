@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\SavingsGoal;
+use App\Models\Wishlist;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,7 +25,14 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     {
         /** @var Collection<int, SavingsGoal> $goals */
         $goals = $this->scopedForUser($userId)
-            ->with('wishlists')
+            ->with([
+                'wishlists' => function (HasMany $query) use ($userId): void {
+                    /** @var HasMany<Wishlist, SavingsGoal> $query */
+                    $query->where('user_id', $userId)
+                        ->where('in_savings', true)
+                        ->whereNotIn('status', ['archived', 'cancelled']);
+                },
+            ])
             ->latest()
             ->get();
 

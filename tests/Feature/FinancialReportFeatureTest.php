@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
@@ -224,5 +225,104 @@ class FinancialReportFeatureTest extends TestCase
         $this->getJson('/api/financial-reports/export?start_date=2026-12-15&end_date=2026-12-01')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['end_date']);
+    }
+
+    public function test_optimized_report_minimizes_database_queries_and_handles_large_dataset_accurately(): void
+    {
+        $transportCategory = Category::create([
+            'name' => 'Transportasi',
+            'type' => 'expense',
+            'color' => '#F59E0B',
+        ]);
+
+        // Buat 120 transaksi dalam periode yang sama (40 pemasukan + 80 pengeluaran di 2 kategori)
+        for ($i = 1; $i <= 40; $i++) {
+            Transaction::create([
+                'wallet_id' => $this->wallet->id,
+                'category_id' => $this->salaryCategory->id,
+                'type' => 'income',
+                'amount' => 100000,
+                'transaction_date' => '2026-12-'.str_pad((string) (($i % 28) + 1), 2, '0', STR_PAD_LEFT),
+                'notes' => "Pemasukan #{$i}",
+            ]);
+        }
+
+        for ($i = 1; $i <= 50; $i++) {
+            Transaction::create([
+                'wallet_id' => $this->wallet->id,
+                'category_id' => $this->foodCategory->id,
+                'type' => 'expense',
+                'amount' => 20000,
+                'transaction_date' => '2026-12-'.str_pad((string) (($i % 28) + 1), 2, '0', STR_PAD_LEFT),
+                'notes' => "Makan #{$i}",
+            ]);
+        }
+
+        for ($i = 1; $i <= 30; $i++) {
+            Transaction::create([
+                'wallet_id' => $this->wallet->id,
+                'category_id' => $transportCategory->id,
+                'type' => 'expense',
+                'amount' => 15000,
+                'transaction_date' => '2026-12-'.str_pad((string) (($i % 28) + 1), 2, '0', STR_PAD_LEFT),
+                'notes' => "Transport #{$i}",
+            ]);
+        }
+
+        $savingsGoal = SavingsGoal::create([
+            'name' => 'Dana Darurat',
+            'target_amount' => 5000000,
+            'current_amount' => 750000,
+            'status' => 'active',
+        ]);
+
+        SavingsDeposit::create([
+            'savings_goal_id' => $savingsGoal->id,
+            'wallet_id' => $this->wallet->id,
+            'amount' => 250000,
+            'deposit_date' => '2026-12-10',
+            'notes' => 'Setoran Desember',
+        ]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $response = $this->get('/api/financial-reports/export?start_date=2026-12-01&end_date=2026-12-31');
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertStatus(200);
+
+        // Sebelum optimasi ~10+ query berulang; setelah single-pass <= 7 query (wallets, transactions, categories eager load, deposits, savings_goals eager load, savings_goals list)
+        $this->assertLessThanOrEqual(7, count($queries));
+
+        $binary = (string) $response->getContent();
+        $tmpFile = tempnam(sys_get_temp_dir(), 'budgetin_large_xlsx_');
+        $this->assertIsString($tmpFile);
+
+        try {
+            file_put_contents($tmpFile, $binary);
+            $sheet = IOFactory::load($tmpFile)->getActiveSheet();
+
+            // 40 * 100.000 = 4.000.000 pemasukan
+            $this->assertEquals(4000000, (float) $sheet->getCell('B5')->getValue());
+            // (50 * 20.000) + (30 * 15.000) = 1.450.000 pengeluaran
+            $this->assertEquals(1450000, (float) $sheet->getCell('B6')->getValue());
+            // Selisih = 2.550.000
+            $this->assertEquals(2550000, (float) $sheet->getCell('B7')->getValue());
+            // Setoran periode = 250.000, saldo tabungan = 750.000, sisa saldo = 3.000.000
+            $this->assertEquals(250000, (float) $sheet->getCell('B8')->getValue());
+            $this->assertEquals(750000, (float) $sheet->getCell('B9')->getValue());
+            $this->assertEquals(3000000, (float) $sheet->getCell('B10')->getValue());
+
+            // Urutan pengeluaran per kategori terbesar ke terkecil: Makan (1.000.000) lalu Transportasi (450.000)
+            $this->assertSame('Makan', $sheet->getCell('E6')->getValue());
+            $this->assertEquals(1000000, (float) $sheet->getCell('F6')->getValue());
+            $this->assertSame('Transportasi', $sheet->getCell('E7')->getValue());
+            $this->assertEquals(450000, (float) $sheet->getCell('F7')->getValue());
+        } finally {
+            @unlink($tmpFile);
+        }
     }
 }

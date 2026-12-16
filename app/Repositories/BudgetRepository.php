@@ -31,6 +31,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
         if (! $wallet) {
             $wallet = Wallet::where('user_id', $userId)
+                ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
                 ->orderBy('created_at')
                 ->first();
         }
@@ -422,6 +423,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                 $savingsGoal = null;
 
                 $wallet = Wallet::where('user_id', $userId)
+                    ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
                     ->orderByRaw("CASE WHEN name = 'Main Wallet' THEN 0 ELSE 1 END")
                     ->orderBy('created_at')
                     ->first();
