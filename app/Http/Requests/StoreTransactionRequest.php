@@ -42,11 +42,7 @@ class StoreTransactionRequest extends FormRequest
                 'required_if:source,savings',
                 'uuid',
                 Rule::exists('savings_goals', 'id')
-                    ->whereIn('id', function ($query) use ($userId) {
-                        $query->select('savings_goal_id')
-                            ->from('wishlists')
-                            ->where('user_id', $userId);
-                    }),
+                    ->where('user_id', $userId),
             ],
 
             'wallet_id' => [

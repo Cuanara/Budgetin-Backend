@@ -144,10 +144,7 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
     {
         /** @var Collection<int, SavingsGoal> $goals */
         $goals = SavingsGoal::query()
-            ->where(function (Builder $query) use ($userId): void {
-                $query->whereHas('wishlists', fn (Builder $wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId));
-            })
+            ->where('user_id', $userId)
             ->orderByDesc('updated_at')
             ->get();
 

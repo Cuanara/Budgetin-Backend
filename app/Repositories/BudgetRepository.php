@@ -304,10 +304,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             && $prevBudget->rollover_processed_at === null
             && $remainingBudget > 0;
 
-        $savingsOptions = SavingsGoal::where(function ($q) use ($userId) {
-            $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-        })
+        $savingsOptions = SavingsGoal::where('user_id', $userId)
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'current_amount', 'target_amount'])
@@ -423,6 +420,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                 $targetName = 'Budget Bulan Depan';
             } else {
                 $savingsGoal = null;
+
                 $wallet = Wallet::where('user_id', $userId)
                     ->orderByRaw("CASE WHEN name = 'Main Wallet' THEN 0 ELSE 1 END")
                     ->orderBy('created_at')
@@ -430,10 +428,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
                 if (! empty($data['savings_goal_id'])) {
                     $savingsGoal = SavingsGoal::where('id', $data['savings_goal_id'])
-                        ->where(function ($q) use ($userId) {
-                            $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-                        })
+                        ->where('user_id', $userId)
                         ->lockForUpdate()
                         ->first();
 
@@ -448,33 +443,22 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                     };
 
                     $savingsGoal = SavingsGoal::where('name', $defaultGoalName)
-                        ->where(function ($q) use ($userId) {
-                            $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                                ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-                        })
+                        ->where('user_id', $userId)
                         ->lockForUpdate()
                         ->first();
 
                     if (! $savingsGoal) {
-                        $savingsGoal = SavingsGoal::create([
+                        $savingsGoal = new SavingsGoal([
                             'name' => $defaultGoalName,
                             'target_amount' => 0,
                             'current_amount' => 0,
                             'status' => 'active',
                         ]);
+
+                        $savingsGoal->setAttribute('user_id', $userId);
+                        $savingsGoal->save();
                     }
                 }
-
-                SavingsDeposit::create([
-                    'savings_goal_id' => $savingsGoal->id,
-                    'wallet_id' => $wallet?->id,
-                    'amount' => $remainingBudget,
-                    'deposit_date' => $now->toDateString(),
-                    'notes' => "Rollover sisa budget bulan {$sourceMonth}/{$sourceYear}",
-                ]);
-
-                $savingsGoal->current_amount = (float) $savingsGoal->current_amount + $remainingBudget;
-                $savingsGoal->save();
 
                 if ($targetType === 'wishlist' && ! empty($data['wishlist_id'])) {
                     $wishlist = Wishlist::where('id', $data['wishlist_id'])
