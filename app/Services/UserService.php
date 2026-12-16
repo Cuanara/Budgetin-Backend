@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use App\Models\UserDeviceToken;
 use App\Exceptions\AuthException;
 use App\Helpers\AuthContextHelper;
 use App\Models\User;
-use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Models\UserDeviceToken;
 use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
-use Illuminate\Support\Facades\Hash;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -22,16 +22,25 @@ class UserService extends BaseService
 
     private const AVATAR_DISK = 'public';
 
+    /** @var array<int, string> */
+    private const ALLOWED_PROFILE_FIELDS = [
+        'name',
+        'occupation',
+        'phone_number',
+        'avatar',
+    ];
+
     public function __construct(
         protected UserRepositoryInterface $userRepository,
         private readonly UserDeviceTokenRepositoryInterface $userDeviceTokenRepository,
     ) {
         parent::__construct($userRepository);
     }
+
     /**
      * Menyimpan atau memperbarui token perangkat pengguna.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function registerDeviceToken(array $data): UserDeviceToken
     {
@@ -39,7 +48,7 @@ class UserService extends BaseService
     }
 
     /**
-     * Memperbarui profil pengguna.
+     * Memperbarui profil pengguna tanpa mengubah email maupun mengganggu sesi autentikasi.
      *
      * @param  array<string, mixed>  $data
      *
@@ -49,28 +58,36 @@ class UserService extends BaseService
     {
         $this->ensureOwnAccount($id);
 
+        $filteredData = array_intersect_key($data, array_flip(self::ALLOWED_PROFILE_FIELDS));
         $user = $this->userRepository->findOrFail($id);
         $oldAvatar = $user->avatar;
         $newAvatarPath = null;
 
-        if (array_key_exists('avatar', $data)) {
-            $avatar = $data['avatar'];
-            unset($data['avatar']);
+        if (array_key_exists('avatar', $filteredData)) {
+            $avatar = $filteredData['avatar'];
+            unset($filteredData['avatar']);
 
             if ($avatar instanceof UploadedFile) {
-                $newAvatarPath = $avatar->store(
+                $storedPath = $avatar->store(
                     self::AVATAR_DIR,
                     self::AVATAR_DISK
                 );
 
-                $data['avatar'] = $newAvatarPath;
+                if (is_string($storedPath)) {
+                    $newAvatarPath = $storedPath;
+                    $filteredData['avatar'] = $newAvatarPath;
+                }
             } elseif ($avatar === null) {
-                $data['avatar'] = null;
+                $filteredData['avatar'] = null;
             }
         }
 
+        if ($filteredData === []) {
+            return $user;
+        }
+
         try {
-            $updatedUser = $this->userRepository->update($id, $data);
+            $updatedUser = $this->userRepository->update($id, $filteredData);
         } catch (Throwable $e) {
             if ($newAvatarPath !== null) {
                 Storage::disk(self::AVATAR_DISK)->delete($newAvatarPath);
@@ -80,9 +97,9 @@ class UserService extends BaseService
         }
 
         if (
-            array_key_exists('avatar', $data) &&
-            $oldAvatar &&
-            $oldAvatar !== $updatedUser->avatar
+            array_key_exists('avatar', $filteredData)
+            && $oldAvatar
+            && $oldAvatar !== $updatedUser->avatar
         ) {
             Storage::disk(self::AVATAR_DISK)->delete($oldAvatar);
         }
@@ -105,6 +122,33 @@ class UserService extends BaseService
     }
 
     /**
+     * Mengubah password pengguna tanpa memutus sesi autentikasi perangkat saat ini.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws AuthException
+     */
+    public function changePassword(string $id, array $data): void
+    {
+        $this->ensureOwnAccount($id);
+
+        $user = $this->userRepository->findOrFail($id);
+
+        if (! $user->password) {
+            throw new AuthException('Akun Google belum memiliki password lokal.', 422);
+        }
+
+        $currentPassword = is_string($data['current_password'] ?? null) ? $data['current_password'] : '';
+        if (! Hash::check($currentPassword, $user->password)) {
+            throw new AuthException('Password lama tidak sesuai', 422);
+        }
+
+        $this->userRepository->update($id, [
+            'password' => $data['password'],
+        ]);
+    }
+
+    /**
      * Memastikan pengguna hanya mengubah atau menghapus akunnya sendiri.
      *
      * @throws AuthException
@@ -114,20 +158,5 @@ class UserService extends BaseService
         if ((string) AuthContextHelper::userLogin()->id() !== $id) {
             throw new AuthException('Akun tidak sesuai dengan yang login', 403);
         }
-    }
-
-    public function changePassword(string $id, array $data): void
-    {
-        $this->ensureOwnAccount($id);
-
-    $user = $this->userRepository->findOrFail($id);
-
-    if (!$user->password || !Hash::check($data['current_password'], $user->password)) {
-        throw new AuthException('Password lama tidak sesuai', 422);
-    }
-
-    $this->userRepository->update($id, [
-        'password' => $data['password'],
-    ]);
     }
 }
