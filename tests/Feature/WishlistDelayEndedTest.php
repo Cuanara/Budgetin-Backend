@@ -40,7 +40,7 @@ class WishlistDelayEndedTest extends TestCase
     {
         $w = $this->makeWishlist();
 
-        $this->artisan('wishlist:notify-delay-ended')->assertSuccessful();
+        $this->artisan('notify:wishlist-delay-ended')->assertSuccessful();
 
         Notification::assertSentTo($this->user, WishlistDelayEnded::class,
             fn ($n) => $n->wishlist->is($w));
@@ -51,7 +51,7 @@ class WishlistDelayEndedTest extends TestCase
     {
         $this->makeWishlist(['delay_until' => now('Asia/Jakarta')->subDay()->toDateString()]);
 
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertSentTo($this->user, WishlistDelayEnded::class);
     }
@@ -60,19 +60,19 @@ class WishlistDelayEndedTest extends TestCase
     {
         $this->makeWishlist(['delay_until' => now('Asia/Jakarta')->addDay()->toDateString()]);
 
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertNothingSent();
     }
 
-    public function test_mengabaikan_status_lain_delay_until_null_dan_yang_dihapus(): void
+    public function test_mengabaikan_status_lain_dan_yang_dihapus(): void
     {
         $this->makeWishlist(['status' => 'bought']);
         $this->makeWishlist(['status' => 'cancelled']);
-        $this->makeWishlist(['delay_until' => null]);
+        $this->makeWishlist(['status' => 'archived']);
         $this->makeWishlist()->delete(); // soft delete
 
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertNothingSent();
     }
@@ -81,8 +81,8 @@ class WishlistDelayEndedTest extends TestCase
     {
         $this->makeWishlist();
 
-        $this->artisan('wishlist:notify-delay-ended');
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertSentToTimes($this->user, WishlistDelayEnded::class, 1);
     }
@@ -93,7 +93,7 @@ class WishlistDelayEndedTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-27 00:30', 'Asia/Jakarta'));
         $this->makeWishlist(['delay_until' => '2026-11-27']);
 
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertSentTo($this->user, WishlistDelayEnded::class);
     }
@@ -102,7 +102,7 @@ class WishlistDelayEndedTest extends TestCase
     {
         $w = $this->makeWishlist();
 
-        $this->artisan('wishlist:notify-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended');
 
         Notification::assertSentTo($this->user, WishlistDelayEnded::class,
             function ($n, array $channels) use ($w) {

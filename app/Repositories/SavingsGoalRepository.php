@@ -7,6 +7,7 @@ use App\Models\Wishlist;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @extends BaseRepository<SavingsGoal>
@@ -40,7 +41,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function createForUser(array $data, string $userId): SavingsGoal
     {
@@ -62,7 +63,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function updateForUser(string $id, string $userId, array $data): SavingsGoal
     {

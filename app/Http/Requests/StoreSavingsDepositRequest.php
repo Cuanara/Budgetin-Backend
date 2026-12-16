@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation;
+use Illuminate\Validation\Rule;
 
 class StoreSavingsDepositRequest extends FormRequest
 {
@@ -23,9 +23,9 @@ class StoreSavingsDepositRequest extends FormRequest
      */
     public function rules(): array
     {
-        $userId = $this->user('api')->id();
+        $userId = $this->user('api')?->id;
 
-         return [
+        return [
             'wishlist_id' => [
                 'nullable',
                 'uuid',
