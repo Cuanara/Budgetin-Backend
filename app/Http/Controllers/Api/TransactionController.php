@@ -190,4 +190,81 @@ class TransactionController extends Controller
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
     }
+
+
+    #[OA\Delete(
+        path: '/api/transactions/{id}',
+        summary: 'Hapus transaksi',
+        description: 'Menghapus transaksi milik user yang sedang login. Saldo wallet dan target tabungan akan disesuaikan kembali.',
+        tags: ['Transactions'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                description: 'UUID transaksi yang akan dihapus',
+                schema: new OA\Schema(type: 'string', format: 'uuid'),
+                example: '01a1f7a2-cf56-71b0-acd3-c747f1420c7d'
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Transaksi berhasil dihapus',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Transaksi berhasil dihapus.'),
+                        new OA\Property(property: 'data', type: 'object', nullable: true),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Transaksi tidak ditemukan',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Saldo atau riwayat tabungan tidak memenuhi syarat penghapusan',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server',
+                ref: '#/components/schemas/ErrorResponse'
+            ),
+        ]
+    )]
+    public function destroy(string $id): JsonResponse
+    {
+        try {
+            $this->transactionService->deleteTransaction($id);
+
+            return ResponseHelper::success(
+                null,
+                'Transaksi berhasil dihapus.'
+            );
+        } catch (TransactionException $e) {
+            return ResponseHelper::error(
+                $e->getMessage(),
+                $e->getStatusCode()
+            );
+        } catch (\Throwable $e) {
+            Log::error('Error saat menghapus transaksi: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return ResponseHelper::error(
+                'Terjadi kesalahan pada server',
+                500
+            );
+        }
+    }
 }

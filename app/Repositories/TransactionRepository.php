@@ -37,7 +37,10 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
      */
     public function filterByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = $this->model->newQuery()->whereIn('wallet_id', Wallet::query()->select('id')->where('user_id', $userId));
+        $query = $this->model->newQuery()->whereIn(
+            'wallet_id',
+            Wallet::query()->select('id')->where('user_id', $userId)
+        );
 
         if (! empty($filters['start_date'])) {
             $query->whereDate('transaction_date', '>=', $filters['start_date']);
@@ -68,7 +71,7 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
     public function createWithWalletAndSavings(array $data, string $userId): Transaction
     {
         return DB::transaction(function () use ($data, $userId): Transaction {
-           $source = $data['source'] ?? 'budget';
+            $source = $data['source'] ?? 'budget';
 
             $walletName = $source === 'savings'
                 ? 'Tabungan'
@@ -97,47 +100,51 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 );
             }
 
-           $data['wallet_id'] = $wallet->id;
+            $data['wallet_id'] = $wallet->id;
 
-                $duplicateQuery = Transaction::query()
-                    ->where('wallet_id', $wallet->id)
-                    ->where('type', $data['type'])
-                    ->where('source', $source)
-                    ->where('amount', $data['amount'])
-                    ->where('created_at', '>=', now()->subMinute());
+            $duplicateQuery = Transaction::query()
+                ->where('wallet_id', $wallet->id)
+                ->where('type', $data['type'])
+                ->where('source', $source)
+                ->where('amount', $data['amount'])
+                ->where('created_at', '>=', now()->subMinute());
 
-                if (empty($data['category_id'])) {
-                    $duplicateQuery->whereNull('category_id');
-                } else {
-                    $duplicateQuery->where('category_id', $data['category_id']);
-                }
+            if (empty($data['category_id'])) {
+                $duplicateQuery->whereNull('category_id');
+            } else {
+                $duplicateQuery->where('category_id', $data['category_id']);
+            }
 
-                if (empty($data['savings_goal_id'])) {
-                    $duplicateQuery->whereNull('savings_goal_id');
-                } else {
-                    $duplicateQuery->where('savings_goal_id', $data['savings_goal_id']);
-                }
+            if (empty($data['savings_goal_id'])) {
+                $duplicateQuery->whereNull('savings_goal_id');
+            } else {
+                $duplicateQuery->where('savings_goal_id', $data['savings_goal_id']);
+            }
 
-                if ($duplicateQuery->exists()) {
+            if ($duplicateQuery->exists()) {
+                throw new TransactionException(
+                    'Transaksi yang sama sudah tercatat dalam 1 menit terakhir.',
+                    422
+                );
+            }
+
+            $amount = (float) $data['amount'];
+            $type = $data['type'];
+
+            if ($type === 'expense') {
+                if ((float) $wallet->balance < $amount) {
                     throw new TransactionException(
-                        'Transaksi yang sama sudah tercatat dalam 1 menit terakhir.',
+                        'Saldo dompet tidak mencukupi untuk melakukan transaksi ini.',
                         422
                     );
                 }
 
-                $amount = (float) $data['amount'];
-                $type = $data['type'];
-
-            if ($type === 'expense') {
-                if ((float) $wallet->balance < $amount) {
-                    throw new TransactionException('Saldo dompet tidak mencukupi untuk melakukan transaksi ini.', 422);
-                }
                 $wallet->decrement('balance', $amount);
             } elseif ($type === 'income') {
                 $wallet->increment('balance', $amount);
             }
 
-           $savingsGoal = null;
+            $savingsGoal = null;
 
             if (! empty($data['savings_goal_id'])) {
                 $savingsGoal = SavingsGoal::ownedBy($userId)
@@ -146,23 +153,34 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                     ->first();
 
                 if (! $savingsGoal) {
-                    throw new TransactionException('Target tabungan tidak ditemukan.', 404);
+                    throw new TransactionException(
+                        'Target tabungan tidak ditemukan.',
+                        404
+                    );
                 }
             }
 
+            $savingsDeposit = null;
+
             if ($source === 'savings') {
                 if (! $savingsGoal) {
-                    throw new TransactionException('Target tabungan wajib dipilih.', 422);
+                    throw new TransactionException(
+                        'Target tabungan wajib dipilih.',
+                        422
+                    );
                 }
 
                 if ($type === 'expense') {
                     if ((float) $savingsGoal->current_amount < $amount) {
-                        throw new TransactionException('Saldo target tabungan tidak mencukupi.', 422);
+                        throw new TransactionException(
+                            'Saldo target tabungan tidak mencukupi.',
+                            422
+                        );
                     }
 
                     $savingsGoal->decrement('current_amount', $amount);
 
-                    SavingsDeposit::create([
+                    $savingsDeposit = SavingsDeposit::create([
                         'savings_goal_id' => $savingsGoal->id,
                         'wallet_id' => $wallet->id,
                         'amount' => $amount,
@@ -173,7 +191,7 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 } elseif ($type === 'income') {
                     $savingsGoal->increment('current_amount', $amount);
 
-                    SavingsDeposit::create([
+                    $savingsDeposit = SavingsDeposit::create([
                         'savings_goal_id' => $savingsGoal->id,
                         'wallet_id' => $wallet->id,
                         'amount' => $amount,
@@ -194,9 +212,123 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                     $savingsGoal->update(['status' => 'active']);
                 }
             }
-            unset($data['savings_goal_id']);
 
-            return $this->create($data);
+            $transaction = $this->create($data);
+
+            if ($savingsDeposit) {
+                $savingsDeposit->update([
+                    'transaction_id' => $transaction->id,
+                ]);
+            }
+
+            return $transaction;
+        });
+    }
+
+    /**
+     * Menghapus transaksi dan mengembalikan perubahan saldo.
+     */
+    public function deleteWithWalletAndSavings(
+        string $transactionId,
+        string $userId
+    ): bool {
+        return DB::transaction(function () use ($transactionId, $userId): bool {
+            $transaction = Transaction::query()
+                ->whereKey($transactionId)
+                ->whereIn(
+                    'wallet_id',
+                    Wallet::query()->select('id')->where('user_id', $userId)
+                )
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction) {
+                throw new TransactionException(
+                    'Transaksi tidak ditemukan.',
+                    404
+                );
+            }
+
+            $wallet = Wallet::query()
+                ->whereKey($transaction->wallet_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $wallet) {
+                throw new TransactionException(
+                    'Wallet transaksi tidak ditemukan.',
+                    404
+                );
+            }
+
+            $amount = (float) $transaction->amount;
+
+            if ($transaction->type === 'expense') {
+                $wallet->increment('balance', $amount);
+            } elseif ($transaction->type === 'income') {
+                if ((float) $wallet->balance < $amount) {
+                    throw new TransactionException(
+                        'Transaksi tidak dapat dihapus karena saldo wallet tidak mencukupi untuk pengembalian.',
+                        422
+                    );
+                }
+
+                $wallet->decrement('balance', $amount);
+            }
+
+            if ($transaction->source === 'savings') {
+                $savingsDeposit = SavingsDeposit::query()
+                    ->where('transaction_id', $transaction->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $savingsDeposit) {
+                    throw new TransactionException(
+                        'Riwayat transaksi tabungan tidak ditemukan.',
+                        422
+                    );
+                }
+
+                $savingsGoal = SavingsGoal::ownedBy($userId)
+                    ->whereKey($transaction->savings_goal_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $savingsGoal) {
+                    throw new TransactionException(
+                        'Target tabungan tidak ditemukan.',
+                        404
+                    );
+                }
+
+                if ($savingsDeposit->type === 'deposit') {
+                    if ((float) $savingsGoal->current_amount < $amount) {
+                        throw new TransactionException(
+                            'Transaksi tidak dapat dihapus karena saldo target tabungan tidak mencukupi untuk pengembalian.',
+                            422
+                        );
+                    }
+
+                    $savingsGoal->decrement('current_amount', $amount);
+                } elseif ($savingsDeposit->type === 'withdrawal') {
+                    $savingsGoal->increment('current_amount', $amount);
+                }
+
+                $savingsGoal->refresh();
+
+                if (
+                    $savingsGoal->target_amount > 0
+                    && $savingsGoal->current_amount >= $savingsGoal->target_amount
+                ) {
+                    $savingsGoal->update(['status' => 'completed']);
+                } else {
+                    $savingsGoal->update(['status' => 'active']);
+                }
+
+                $savingsDeposit->delete();
+            }
+
+            return (bool) $transaction->delete();
         });
     }
 }

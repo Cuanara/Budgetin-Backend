@@ -26,4 +26,8 @@ interface TransactionRepositoryInterface extends BaseRepositoryInterface
      * @param  array<string, mixed>  $data
      */
     public function createWithWalletAndSavings(array $data, string $userId): Transaction;
+    public function deleteWithWalletAndSavings(
+        string $transactionId,
+        string $userId
+    ): bool;
 }
