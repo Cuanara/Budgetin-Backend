@@ -12,10 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('savings_deposits', function (Blueprint $table) {
-               $table->foreignUuid('transaction_id')
+              $table->foreignUuid('transaction_id')
                 ->nullable()
-                ->constrained('transactions')
-                ->nullOnDelete();
+                ->constrained('transactions');
         });
     }
 
