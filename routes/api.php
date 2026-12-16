@@ -49,6 +49,8 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('transactions', [TransactionController::class, 'store'])
         ->middleware('throttle:sensitive-write')
         ->name('transactions.store');
+    Route::delete('/transactions/{id}', [TransactionController::class, 'destroy'])
+        ->name('transactions.destroy');
 
     // Wishlists
     Route::prefix('wishlists')->group(function () {

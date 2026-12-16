@@ -40,4 +40,9 @@ class SavingsDeposit extends Model
     {
         return $this->belongsTo(Wallet::class);
     }
+
+    public function transaction(): BelongsTo
+    {
+    return $this->belongsTo(Transaction::class, 'transaction_id');
+    }
 }

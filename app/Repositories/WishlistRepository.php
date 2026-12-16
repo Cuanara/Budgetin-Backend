@@ -172,7 +172,14 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
 
     public function create(array $data): Wishlist
     {
-        return Wishlist::create($data);
+        $userId = $data['user_id'];
+        unset($data['user_id']);
+
+        $wishlist = new Wishlist($data);
+        $wishlist->setAttribute('user_id', $userId);
+        $wishlist->save();
+
+        return $wishlist;
     }
 
     /**
@@ -193,19 +200,19 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
     public function findOrCreateWishlistSavingsGoal(string $userId): SavingsGoal
     {
         $savingsGoal = SavingsGoal::where('name', 'Wishlist')
-            ->where(function ($q) use ($userId) {
-                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-            })
+            ->where('user_id', $userId)
             ->first();
 
         if (! $savingsGoal) {
-            $savingsGoal = SavingsGoal::create([
+            $savingsGoal = new SavingsGoal([
                 'name' => 'Wishlist',
                 'target_amount' => 0,
                 'current_amount' => 0,
                 'status' => 'active',
             ]);
+
+            $savingsGoal->setAttribute('user_id', $userId);
+            $savingsGoal->save();
         }
 
         return $savingsGoal;
@@ -214,15 +221,16 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
     public function deductSavingsGoalAmount(string $savingsGoalId, string $userId, float $amount): void
     {
         $savingsGoal = SavingsGoal::where('id', $savingsGoalId)
-            ->where(function ($q) use ($userId) {
-                $q->whereHas('wishlists', fn ($wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn ($dq) => $dq->where('user_id', $userId));
-            })
+            ->where('user_id', $userId)
             ->lockForUpdate()
             ->first();
 
         if ($savingsGoal) {
-            $savingsGoal->current_amount = max(0.0, (float) $savingsGoal->current_amount - $amount);
+            $savingsGoal->current_amount = max(
+                0.0,
+                (float) $savingsGoal->current_amount - $amount
+            );
+
             $savingsGoal->save();
         }
     }

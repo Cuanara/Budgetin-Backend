@@ -268,7 +268,11 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
      */
     public function getSavingsGoalsByUser(string $userId): Collection
     {
-        $walletSummary = $this->getUserWalletSummary($userId);
+        /** @var Collection<int, SavingsGoal> $goals */
+        $goals = SavingsGoal::query()
+            ->where('user_id', $userId)
+            ->orderByDesc('updated_at')
+            ->get();
 
         return $this->getSavingsGoalsForWallets($userId, $walletSummary['wallet_ids']);
     }

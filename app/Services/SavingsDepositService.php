@@ -44,9 +44,6 @@ class SavingsDepositService
             ->getAllBySavingsGoal($savingsGoal);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(
         string $savingsGoalId,
         array $data
@@ -77,9 +74,9 @@ class SavingsDepositService
             if ($wishlistId !== null) {
                 $wishlist = $this->wishlistRepository->findByUserForUpdate($wishlistId, $userId);
 
-                if (in_array($wishlist->status, ['bought', 'cancelled'], true)) {
+                if ((string) $wishlist->savings_goal_id !== (string) $savingsGoal->id) {
                     throw ValidationException::withMessages([
-                        'wishlist_id' => 'Wishlist ini sudah dibeli atau dibatalkan.',
+                        'wishlist_id' => 'Wishlist tidak terhubung dengan target tabungan yang dipilih.',
                     ]);
                 }
 

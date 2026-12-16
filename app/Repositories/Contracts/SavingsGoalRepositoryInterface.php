@@ -16,14 +16,14 @@ interface SavingsGoalRepositoryInterface extends BaseRepositoryInterface
     public function getAllByUser(string $userId): Collection;
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
-    public function createForUser(array $data, ?string $userId = null): SavingsGoal;
+    public function createForUser(array $data, string $userId): SavingsGoal;
 
     public function findByUser(string $id, string $userId): SavingsGoal;
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
     public function updateForUser(string $id, string $userId, array $data): SavingsGoal;
 

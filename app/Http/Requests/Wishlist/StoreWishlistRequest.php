@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Wishlist;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreWishlistRequest extends FormRequest
 {
@@ -34,7 +35,12 @@ class StoreWishlistRequest extends FormRequest
             'target_budget' => ['required_without:price', 'nullable', 'numeric', 'min:1'],
             'delay_days' => ['nullable', 'integer', 'min:7', 'max:365'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'savings_goal_id' => ['nullable', 'uuid', 'exists:savings_goals,id'],
+            'savings_goal_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('savings_goals', 'id')
+                    ->where('user_id', $userId),
+            ],
         ];
     }
 
