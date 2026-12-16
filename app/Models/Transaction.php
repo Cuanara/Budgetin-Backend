@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transaction extends Model
 {
@@ -89,5 +90,10 @@ class Transaction extends Model
     public function savingsGoal(): BelongsTo
     {
         return $this->belongsTo(SavingsGoal::class);
+    }
+    
+    public function savingsDeposits(): HasMany
+    {
+        return $this->hasMany(SavingsDeposit::class, 'transaction_id');
     }
 }
