@@ -36,8 +36,7 @@ class StoreSavingsDepositRequest extends FormRequest
             'deposit_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],
         ];
-    }
-
+}
     public function messages(): array
     {
         return [
