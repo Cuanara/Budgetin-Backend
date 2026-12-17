@@ -90,7 +90,11 @@ class SavingsGoalController extends Controller
             $request->validated()
         );
 
-        return ResponseHelper::success(new SavingsGoalResource($savingsGoal), 'Tabungan berhasil dibuat.', 201);
+        return ResponseHelper::success(
+            new SavingsGoalResource($savingsGoal),
+            'Tabungan berhasil dibuat.',
+            201
+        );
     }
 
     #[OA\Get(
@@ -127,8 +131,12 @@ class SavingsGoalController extends Controller
     {
         $savingsGoal = $this->savingsGoalService->getById($id);
 
-        return ResponseHelper::success(new SavingsGoalResource($savingsGoal), 'Detail tabungan berhasil diambil.');
+        return ResponseHelper::success(
+            new SavingsGoalResource($savingsGoal),
+            'Detail tabungan berhasil diambil.'
+        );
     }
+
     #[OA\Put(
         path: '/api/savings-goals/{savings_goal}',
         summary: 'Memperbarui target tabungan',
@@ -166,7 +174,7 @@ class SavingsGoalController extends Controller
         ),
         responses: [
             new OA\Response(
-                response: 201,
+                response: 200,
                 description: 'Tabungan berhasil diperbarui.'
             ),
             new OA\Response(
@@ -216,8 +224,12 @@ class SavingsGoalController extends Controller
         ),
         responses: [
             new OA\Response(
-                response: 201,
+                response: 200,
                 description: 'Tabungan berhasil diperbarui.'
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated.'
             ),
             new OA\Response(
                 response: 422,
@@ -232,13 +244,13 @@ class SavingsGoalController extends Controller
             $request->validated()
         );
 
+        return ResponseHelper::success(
+            new SavingsGoalResource($savingsGoal),
+            'Tabungan berhasil diperbarui.',
+            200
+        );
+    }
 
-     return ResponseHelper::success(
-        new SavingsGoalResource($savingsGoal),
-        'Tabungan berhasil diperbarui.',
-        201
-    );
-}
     #[OA\Delete(
         path: '/api/savings-goals/{savings_goal}',
         summary: 'Menghapus target tabungan',
@@ -273,6 +285,10 @@ class SavingsGoalController extends Controller
     {
         $this->savingsGoalService->delete($id);
 
-        return ResponseHelper::success(null, 'Tabungan berhasil dihapus.', 204);
+        return ResponseHelper::success(
+            null,
+            'Tabungan berhasil dihapus.',
+            204
+        );
     }
 }
