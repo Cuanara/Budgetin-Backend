@@ -74,7 +74,7 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
             $source = $data['source'] ?? 'budget';
 
             $walletName = $source === 'savings'
-                ? 'Tabungan'
+                ? 'Wishlist'
                 : 'Main Wallet';
 
             $wallet = Wallet::where('user_id', $userId)

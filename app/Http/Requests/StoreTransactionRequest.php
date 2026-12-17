@@ -51,11 +51,15 @@ class StoreTransactionRequest extends FormRequest
             ],
 
             'wallet_id' => [
-                'nullable',
+                'required',
                 'uuid',
                 Rule::exists('wallets', 'id')
-                    ->where('user_id', $userId),
+                    ->where('user_id', $userId)
+                    ->where('name', $this->input('source') === 'budget'
+                        ? 'Main Wallet'
+                        : 'Wishlist'),
             ],
+
 
             'amount' => [
                 'required',
