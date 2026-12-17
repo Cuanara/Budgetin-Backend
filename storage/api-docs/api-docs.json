@@ -2853,6 +2853,77 @@
             }
         },
         "/api/users/{id}": {
+            "put": {
+                "tags": [
+                    "User Profile"
+                ],
+                "summary": "Memperbarui data profil pengguna",
+                "description": "Memperbarui nama (maksimal 30 karakter) dan informasi profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.",
+                "operationId": "070e37fc9aff78ae73860751bc990ed3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID user yang sedang login",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nadia Putri",
+                                        "maxLength": 30
+                                    },
+                                    "occupation": {
+                                        "type": "string",
+                                        "example": "Mahasiswa",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone_number": {
+                                        "type": "string",
+                                        "example": "081234567890",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil memperbarui profil pengguna"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "422": {
+                        "description": "Validasi gagal (termasuk jika mencoba mengubah email atau nama > 30 karakter)"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "User"
@@ -2957,6 +3028,77 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "User Profile"
+                ],
+                "summary": "Memperbarui sebagian data profil pengguna",
+                "description": "Memperbarui nama (maksimal 30 karakter) atau foto profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.",
+                "operationId": "ec1a01d2866589706335eebfd122b258",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID user yang sedang login",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nadia Putri",
+                                        "maxLength": 30
+                                    },
+                                    "occupation": {
+                                        "type": "string",
+                                        "example": "Mahasiswa",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone_number": {
+                                        "type": "string",
+                                        "example": "081234567890",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil memperbarui profil pengguna"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
@@ -3147,6 +3289,9 @@
                     },
                     "422": {
                         "description": "Validasi gagal atau password lama tidak sesuai"
+                    },
+                    "429": {
+                        "description": "Terlalu banyak permintaan ganti password"
                     },
                     "500": {
                         "description": "Terjadi kesalahan pada server"
@@ -3815,12 +3960,12 @@
             "description": "Transactions"
         },
         {
-            "name": "User",
-            "description": "User"
-        },
-        {
             "name": "User Profile",
             "description": "User Profile"
+        },
+        {
+            "name": "User",
+            "description": "User"
         },
         {
             "name": "Wallets",

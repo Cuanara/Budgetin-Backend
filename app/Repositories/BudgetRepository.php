@@ -462,6 +462,35 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                     }
                 }
 
+                SavingsDeposit::create([
+                    'savings_goal_id' => $savingsGoal->id,
+                    'wallet_id' => $wallet?->id,
+                    'amount' => $remainingBudget,
+                    'deposit_date' => $now->toDateString(),
+                    'notes' => "Rollover sisa budget bulan {$sourceMonth}/{$sourceYear}",
+                ]);
+
+                $savingsGoal->current_amount = (float) $savingsGoal->current_amount + $remainingBudget;
+                $savingsGoal->save();
+
+                if ($targetType === 'wishlist') {
+                    $wishlistWallet = Wallet::query()
+                        ->where('user_id', $userId)
+                        ->where('name', WishlistRepository::WISHLIST_WALLET_NAME)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($wishlistWallet === null) {
+                        Wallet::query()->create([
+                            'user_id' => $userId,
+                            'name' => WishlistRepository::WISHLIST_WALLET_NAME,
+                            'balance' => $remainingBudget,
+                        ]);
+                    } else {
+                        $wishlistWallet->increment('balance', $remainingBudget);
+                    }
+                }
+
                 if ($targetType === 'wishlist' && ! empty($data['wishlist_id'])) {
                     $wishlist = Wishlist::where('id', $data['wishlist_id'])
                         ->where('user_id', $userId)

@@ -16,6 +16,7 @@ class SavingsGoal extends Model
     protected $table = 'savings_goals';
 
     protected $fillable = [
+        'user_id',
         'name',
         'target_amount',
         'current_amount',
