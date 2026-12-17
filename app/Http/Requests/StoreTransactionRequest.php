@@ -35,6 +35,11 @@ class StoreTransactionRequest extends FormRequest
                     fn () => $this->input('source') === 'budget'
                         && $this->input('type') === 'expense'
                 ),
+                Rule::exists('categories', 'id')
+                    ->where(function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->orWhereNull('user_id');
+                    }),
             ],
 
             'savings_goal_id' => [
