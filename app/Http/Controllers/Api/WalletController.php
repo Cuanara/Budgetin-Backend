@@ -7,7 +7,7 @@ use App\Helpers\AuthContextHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\WalletResource;
-use App\http\Requests\Wallet\StoreWalletRequest;
+use App\Http\Requests\Wallet\StoreWalletRequest;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
