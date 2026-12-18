@@ -9,5 +9,5 @@ use App\Models\User;
  */
 interface UserRepositoryInterface extends BaseRepositoryInterface
 {
-    //
+    public function clearAvatar(string $id): User;
 }

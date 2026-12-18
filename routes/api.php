@@ -41,6 +41,7 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
 
     Route::prefix('users')->group(function () {
         Route::post('/token-device', [UserController::class, 'addTokenDevice']);
+        Route::delete('/avatar', [UserController::class, 'deleteAvatar']);
     });
     Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
