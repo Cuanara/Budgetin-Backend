@@ -108,6 +108,31 @@ class UserService extends BaseService
     }
 
     /**
+     * Menghapus avatar profil milik pengguna.
+     *
+     * @throws AuthException
+     */
+    public function deleteAvatar(string $id): User
+    {
+        $this->ensureOwnAccount($id);
+
+        $user = $this->userRepository->findOrFail($id);
+        $oldAvatar = $user->avatar;
+
+        if ($oldAvatar === null) {
+            return $user;
+        }
+
+        $updatedUser = $this->userRepository->clearAvatar($id);
+
+        if (! filter_var($oldAvatar, FILTER_VALIDATE_URL)) {
+            Storage::disk(self::AVATAR_DISK)->delete($oldAvatar);
+        }
+
+        return $updatedUser;
+    }
+
+    /**
      * Menghapus akun pengguna.
      *
      * @throws AuthException

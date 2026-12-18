@@ -115,6 +115,81 @@ class UserController extends Controller
         }
     }
 
+
+    #[OA\Delete(
+        path: '/api/users/avatar',   
+        summary: 'Menghapus avatar profil user',
+        description: 'Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.',
+        security: [['bearerAuth' => []]],
+        tags: ['User'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                description: 'ID user pemilik avatar',
+                schema: new OA\Schema(
+                    type: 'string',
+                    example: '01a1fdd4-b997-73bf-b43b-5cafcd4279df'
+                )
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Avatar berhasil dihapus',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Avatar profil berhasil dihapus.'),
+                        new OA\Property(property: 'data', type: 'object'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Belum login atau token tidak valid'
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Akun tidak sesuai dengan yang login'
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server'
+            ),
+        ]
+    )]
+
+    public function deleteAvatar(): JsonResponse
+    {
+        try {
+            $userId = (string) AuthContextHelper::userLogin()->id();
+
+            $user = $this->userService->deleteAvatar($userId);
+
+            return ResponseHelper::success(
+                new UserResource($user),
+                'Avatar profil berhasil dihapus.'
+            );
+        } catch (AuthException $e) {
+            return ResponseHelper::error(
+                $e->getMessage(),
+                $e->getCode()
+            );
+        } catch (\Throwable $e) {
+            Log::error('Error saat menghapus avatar profil: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return ResponseHelper::error(
+                'Terjadi kesalahan pada server',
+                500
+            );
+        }
+    }
+
+
     #[OA\Delete(
         path: '/api/users/{id}',
         summary: 'Menghapus user',
