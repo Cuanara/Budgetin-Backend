@@ -184,6 +184,11 @@ class UserController extends Controller
             }
 
             return ResponseHelper::success(null, 'Berhasil menghapus user');
+        } catch (AuthException $e) {
+            return ResponseHelper::error(
+                $e->getMessage(),
+                $e->getCode(),
+            );
         } catch (\Throwable $e) {
             Log::error('Error saat menghapus user: '.$e->getMessage(), [
                 'exception' => $e,
