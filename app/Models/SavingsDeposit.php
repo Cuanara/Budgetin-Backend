@@ -17,6 +17,7 @@ class SavingsDeposit extends Model
     protected $fillable = [
         'savings_goal_id',
         'wallet_id',
+        'transaction_id',
         'amount',
         'type',
         'deposit_date',
