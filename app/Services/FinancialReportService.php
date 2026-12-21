@@ -86,7 +86,9 @@ class FinancialReportService
         $totalSavingsDeposit = 0.0;
         foreach ($savingsDeposits as $deposit) {
             /** @var SavingsDeposit $deposit */
-            $totalSavingsDeposit += (float) $deposit->amount;
+            if (($deposit->type ?? 'deposit') === 'deposit') {
+                $totalSavingsDeposit += (float) $deposit->amount;
+            }
         }
 
         $totalCurrentSavings = 0.0;

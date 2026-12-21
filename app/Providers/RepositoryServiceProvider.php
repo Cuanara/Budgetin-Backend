@@ -6,6 +6,21 @@ use App\Repositories\AuthRepository;
 use App\Repositories\BudgetRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\WalletRepository;
+use App\Repositories\DashboardRepository;
+use App\Repositories\DatabaseBackupRepository;
+use App\Repositories\EmailVerificationRepository;
+use App\Repositories\FinancialReportRepository;
+use App\Repositories\NotificationDeliveryAttemptRepository;
+use App\Repositories\NotificationDeliveryRepository;
+use App\Repositories\NotificationTriggerRepository;
+use App\Repositories\SavingsDepositRepository;
+use App\Repositories\SavingsGoalRepository;
+use App\Repositories\SubcategoryRepository;
+use App\Repositories\TransactionRepository;
+use App\Repositories\UserDeviceTokenRepository;
+use App\Repositories\UserRepository;
+use App\Repositories\WishlistRepository;
+
 use App\Repositories\Contracts\AuthRepositoryInterface;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
@@ -15,6 +30,7 @@ use App\Repositories\Contracts\EmailVerificationRepositoryInterface;
 use App\Repositories\Contracts\FinancialReportRepositoryInterface;
 use App\Repositories\Contracts\NotificationDeliveryAttemptRepositoryInterface;
 use App\Repositories\Contracts\NotificationDeliveryRepositoryInterface;
+use App\Repositories\Contracts\NotificationTriggerRepositoryInterface;
 use App\Repositories\Contracts\SavingsDepositRepositoryInterface;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use App\Repositories\Contracts\SubcategoryRepositoryInterface;
@@ -23,19 +39,7 @@ use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use App\Repositories\Contracts\WalletRepositoryInterface;
-use App\Repositories\DashboardRepository;
-use App\Repositories\DatabaseBackupRepository;
-use App\Repositories\EmailVerificationRepository;
-use App\Repositories\FinancialReportRepository;
-use App\Repositories\NotificationDeliveryAttemptRepository;
-use App\Repositories\NotificationDeliveryRepository;
-use App\Repositories\SavingsDepositRepository;
-use App\Repositories\SavingsGoalRepository;
-use App\Repositories\SubcategoryRepository;
-use App\Repositories\TransactionRepository;
-use App\Repositories\UserDeviceTokenRepository;
-use App\Repositories\UserRepository;
-use App\Repositories\WishlistRepository;
+
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
@@ -61,5 +65,6 @@ class RepositoryServiceProvider extends ServiceProvider
         NotificationDeliveryRepositoryInterface::class => NotificationDeliveryRepository::class,
         NotificationDeliveryAttemptRepositoryInterface::class => NotificationDeliveryAttemptRepository::class,
         UserDeviceTokenRepositoryInterface::class => UserDeviceTokenRepository::class,
+        NotificationTriggerRepositoryInterface::class => NotificationTriggerRepository::class,
     ];
 }

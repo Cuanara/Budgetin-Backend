@@ -106,10 +106,12 @@ class FinancialReportRepository extends BaseRepository implements FinancialRepor
                 'savings_goal_id',
                 'wallet_id',
                 'amount',
+                'type',
                 'deposit_date',
                 'notes',
             ])
             ->with('savingsGoal:id,name,status')
+            ->where('type', 'deposit')
             ->where(function (Builder $query) use ($userId, $walletIds): void {
                 if ($walletIds !== []) {
                     $query->whereIn('wallet_id', $walletIds);
