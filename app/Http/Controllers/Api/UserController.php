@@ -114,12 +114,11 @@ class UserController extends Controller
             );
         }
     }
-
-
+   }
     #[OA\Delete(
-        path: '/api/users/avatar',   
-        summary: 'Menghapus avatar profil user',
-        description: 'Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.',
+    path: '/api/users/avatar',
+    summary: 'Menghapus avatar profil user',
+    description: 'Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.',
         security: [['bearerAuth' => []]],
         tags: ['User'],
         parameters: [

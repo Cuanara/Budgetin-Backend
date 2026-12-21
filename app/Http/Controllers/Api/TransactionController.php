@@ -104,8 +104,6 @@ class TransactionController extends Controller
             return ResponseHelper::error('Terjadi kesalahan pada server', 500);
         }
     }
-
-    
         #[OA\Get(
             path: '/api/transactions',
             summary: 'Daftar riwayat transaksi',

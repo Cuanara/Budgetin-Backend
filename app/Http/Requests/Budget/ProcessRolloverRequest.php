@@ -24,19 +24,16 @@ class ProcessRolloverRequest extends FormRequest
             'source_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'target_type' => ['required', 'string', 'in:next_month_budget,savings_goal,wishlist,emergency_fund,skip'],
             'savings_goal_id' => [
-                'nullable',
-                'uuid',
-                Rule::exists('savings_goals', 'id')
-                    ->where('user_id', $userId),
-            ],
+                'nullable', 'uuid',
+                Rule::exists('savings_goals', 'id')->where('user_id',
+                $userId)
+                ],
             'wishlist_id' => [
-                'nullable',
-                'uuid',
-                Rule::exists('wishlists', 'id')
-                    ->where('user_id', $userId),
-            ],
-        ];
-    }
+                'nullable', 'uuid',
+                Rule::exists('wishlists', 'id')->where('user_id', $userId),
+                ],
+            ];
+        }
 
     /**
      * @return array<string, string>
@@ -46,8 +43,6 @@ class ProcessRolloverRequest extends FormRequest
         return [
             'target_type.required' => 'Tujuan pengalokasian sisa budget wajib dipilih.',
             'target_type.in' => 'Tujuan pengalokasian harus salah satu dari: next_month_budget, savings_goal, wishlist, emergency_fund, skip.',
-            'savings_goal_id.exists' => 'Target tabungan tidak ditemukan.',
-            'wishlist_id.exists' => 'Wishlist tidak ditemukan.',
         ];
     }
 }

@@ -15,7 +15,7 @@ class StoreTransactionRequest extends FormRequest
 
     public function rules(): array
     {
-        $userId = $this->user()->id;
+        $userId = $this->user()?->id;
 
         return [
             'type' => [
@@ -47,7 +47,8 @@ class StoreTransactionRequest extends FormRequest
                 'required_if:source,savings',
                 'uuid',
                 Rule::exists('savings_goals', 'id')
-                    ->where('user_id', $userId),
+                    ->where('user_id', $userId)
+                    ->whereNull('deleted_at'),
             ],
 
             'wallet_id' => [
@@ -55,9 +56,7 @@ class StoreTransactionRequest extends FormRequest
                 'uuid',
                 Rule::exists('wallets', 'id')
                     ->where('user_id', $userId)
-                    ->where('name', $this->input('source') === 'budget'
-                        ? 'Main Wallet'
-                        : 'Wishlist'),
+                    ->whereNull('deleted_at'),
             ],
 
 
