@@ -68,6 +68,7 @@ class BudgetRolloverTest extends TestCase
         ]);
 
         $goal = SavingsGoal::create([
+            'user_id' => $this->user->id,
             'name' => 'Dana Darurat',
             'target_amount' => 10000000,
             'current_amount' => 6000000,
@@ -166,6 +167,7 @@ class BudgetRolloverTest extends TestCase
         });
 
         $goal = SavingsGoal::create([
+            'user_id' => $this->user->id,
             'name' => 'Dana Darurat',
             'target_amount' => 10000000,
             'current_amount' => 1000000,
@@ -296,6 +298,7 @@ class BudgetRolloverTest extends TestCase
             'balance' => 1000000,
         ]);
         $otherGoal = SavingsGoal::create([
+            'user_id' => $otherUser->id,
             'name' => 'Rahasia',
             'target_amount' => 5000000,
             'current_amount' => 0,
@@ -320,7 +323,8 @@ class BudgetRolloverTest extends TestCase
             'source_year' => 2026,
             'target_type' => 'savings_goal',
             'savings_goal_id' => $otherGoal->id,
-        ])->assertStatus(404);
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['savings_goal_id']);
     }
 
     public function test_next_month_budget_persists_when_fetching_get_budgets_and_wishlist_rollover(): void
@@ -378,7 +382,8 @@ class BudgetRolloverTest extends TestCase
             'source_year' => 2026,
             'target_type' => 'wishlist',
             'wishlist_id' => $otherWishlist->id,
-        ])->assertStatus(404);
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['wishlist_id']);
 
         // Test rollover ke wishlist milik sendiri
         $myWishlist = Wishlist::forceCreate([

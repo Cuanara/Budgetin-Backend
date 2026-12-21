@@ -44,9 +44,6 @@ class SavingsDepositService
             ->getAllBySavingsGoal($savingsGoal);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(
         string $savingsGoalId,
         array $data
@@ -77,9 +74,9 @@ class SavingsDepositService
             if ($wishlistId !== null) {
                 $wishlist = $this->wishlistRepository->findByUserForUpdate($wishlistId, $userId);
 
-                if (in_array($wishlist->status, ['bought', 'cancelled'], true)) {
+                if ((string) $wishlist->savings_goal_id !== (string) $savingsGoal->id) {
                     throw ValidationException::withMessages([
-                        'wishlist_id' => 'Wishlist ini sudah dibeli atau dibatalkan.',
+                        'wishlist_id' => 'Wishlist tidak terhubung dengan target tabungan yang dipilih.',
                     ]);
                 }
 
@@ -100,7 +97,7 @@ class SavingsDepositService
                 if (empty($data['notes'])) {
                     $data['notes'] = 'Setoran Wishlist: '.$wishlist->item_name;
                 }
-            } else {
+            } elseif ((float) $savingsGoal->target_amount > 0) {
                 $remainingAmount =
                     (float) $savingsGoal->target_amount
                     - (float) $savingsGoal->current_amount;
@@ -133,8 +130,17 @@ class SavingsDepositService
             $updatedSavingsGoal = $this->savingsDepositRepository
                 ->increaseSavingsGoalAmount($savingsGoal, $amount);
 
+            $isWishlistGoal = $wishlistId !== null
+                || strtolower(trim((string) $savingsGoal->name)) === 'wishlist';
+
+            if ($isWishlistGoal) {
+                $this->savingsDepositRepository
+                    ->increaseWishlistWalletBalance($userId, $amount);
+            }
+
             if (
-                $wishlistId === null
+                ! $isWishlistGoal
+                && (float) $updatedSavingsGoal->target_amount > 0
                 && (float) $updatedSavingsGoal->current_amount
                 >= (float) $updatedSavingsGoal->target_amount
             ) {

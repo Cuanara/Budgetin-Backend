@@ -37,7 +37,9 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
         return Wallet::where('user_id', $userId)
             ->where('name', 'Main Wallet')
             ->first()
-            ?? Wallet::where('user_id', $userId)->first();
+            ?? Wallet::where('user_id', $userId)
+                ->where('name', '!=', WishlistRepository::WISHLIST_WALLET_NAME)
+                ->first();
     }
 
     /**
@@ -98,10 +100,7 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
     public function getTotalCurrentSavings(string $userId): float
     {
         return (float) SavingsGoal::query()
-            ->where(function (Builder $query) use ($userId): void {
-                $query->whereHas('wishlists', fn (Builder $wq) => $wq->where('user_id', $userId))
-                    ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId));
-            })
+            ->where('user_id', $userId)
             ->where('status', '!=', 'cancelled')
             ->sum('current_amount');
     }

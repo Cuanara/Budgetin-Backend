@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Budget;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProcessRolloverRequest extends FormRequest
 {
@@ -16,6 +17,8 @@ class ProcessRolloverRequest extends FormRequest
      */
     public function rules(): array
     {
+        $userId = $this->user('api')?->id;
+
         return [
             'source_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'source_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],

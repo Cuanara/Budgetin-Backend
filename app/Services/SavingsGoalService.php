@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Helpers\AuthContextHelper;
 use App\Models\SavingsGoal;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
+use App\Repositories\Contracts\WishlistRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 class SavingsGoalService
 {
     public function __construct(
-        protected SavingsGoalRepositoryInterface $savingsGoalRepository
+        protected SavingsGoalRepositoryInterface $savingsGoalRepository,
+        protected WishlistRepositoryInterface $wishlistRepository
     ) {}
 
     /**
@@ -18,7 +20,21 @@ class SavingsGoalService
      */
     public function getAll(): Collection
     {
-        return $this->savingsGoalRepository->getAllByUser($this->currentUserId());
+        $userId = $this->currentUserId();
+        $goals = $this->savingsGoalRepository->getAllByUser($userId);
+        $wishlistWalletBalance = (float) $this->wishlistRepository
+            ->getOrCreateWishlistWallet($userId)
+            ->balance;
+
+        foreach ($goals as $goal) {
+            if ($goal->relationLoaded('wishlists')) {
+                foreach ($goal->wishlists as $wishlist) {
+                    $wishlist->setAttribute('wishlist_wallet_balance', $wishlistWalletBalance);
+                }
+            }
+        }
+
+        return $goals;
     }
 
     /**
@@ -37,7 +53,20 @@ class SavingsGoalService
 
     public function getById(string $id): SavingsGoal
     {
-        return $this->savingsGoalRepository->findByUser($id, $this->currentUserId());
+        $userId = $this->currentUserId();
+        $goal = $this->savingsGoalRepository->findByUser($id, $userId);
+
+        if ($goal->relationLoaded('wishlists') && $goal->wishlists->isNotEmpty()) {
+            $wishlistWalletBalance = (float) $this->wishlistRepository
+                ->getOrCreateWishlistWallet($userId)
+                ->balance;
+
+            foreach ($goal->wishlists as $wishlist) {
+                $wishlist->setAttribute('wishlist_wallet_balance', $wishlistWalletBalance);
+            }
+        }
+
+        return $goal;
     }
 
     /**

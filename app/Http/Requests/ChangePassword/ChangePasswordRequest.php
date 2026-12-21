@@ -12,7 +12,7 @@ class ChangePasswordRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user('api') !== null;
     }
 
     /**
@@ -24,13 +24,33 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'string'],
-            'password' =>[
+            'password' => [
                 'required',
                 'string',
                 'min:8',
+                'regex:/[a-z]/',
+                'regex:/[A-Z]/',
+                'regex:/[0-9\W_]/',
                 'confirmed',
                 'different:current_password',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'current_password.required' => 'Password saat ini wajib diisi.',
+            'current_password.string' => 'Password saat ini harus berupa teks.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.string' => 'Password baru harus berupa teks.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.regex' => 'Password baru harus mengandung huruf besar, huruf kecil, serta angka atau simbol.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sesuai.',
+            'password.different' => 'Password baru harus berbeda dari password saat ini.',
         ];
     }
 }

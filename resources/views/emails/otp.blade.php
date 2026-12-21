@@ -14,8 +14,8 @@
                 </tr>
                 <tr>
                     <td style="font-size:14px;color:#444;line-height:1.6;padding-bottom:24px;">
-                        Terima kasih telah mendaftar di {{ config('app.name') }}.
-                        Gunakan kode berikut untuk memverifikasi email Anda:
+                       Terima kasih telah bergabung dengan Budgetin!
+Untuk menyelesaikan proses pendaftaran, masukkan kode OTP berikut untuk memverifikasi alamat email Anda.
                     </td>
                 </tr>
                 <tr>
@@ -27,8 +27,9 @@
                 </tr>
                 <tr>
                     <td style="font-size:13px;color:#666;line-height:1.6;">
-                        Kode ini berlaku selama <strong>{{ $expiresIn }} menit</strong>.
-                        Jangan berikan kode ini kepada siapa pun.<br><br>
+                   Kode OTP berlaku selama <strong>{{ $expiresIn }} menit</strong>.<br>
+Demi keamanan akun, jangan bagikan kode ini kepada siapa pun.
+<br><br>
                         Jika Anda tidak merasa mendaftar, abaikan email ini.
                     </td>
                 </tr>

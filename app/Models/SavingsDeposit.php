@@ -17,6 +17,7 @@ class SavingsDeposit extends Model
     protected $fillable = [
         'savings_goal_id',
         'wallet_id',
+        'transaction_id',
         'amount',
         'type',
         'deposit_date',
@@ -39,5 +40,10 @@ class SavingsDeposit extends Model
     public function wallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class);
+    }
+
+    public function transaction(): BelongsTo
+    {
+    return $this->belongsTo(Transaction::class, 'transaction_id');
     }
 }

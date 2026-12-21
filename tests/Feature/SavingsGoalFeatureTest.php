@@ -33,7 +33,6 @@ class SavingsGoalFeatureTest extends TestCase
         $response = $this->postJson('/api/savings-goals', [
             'name' => 'Dana Darurat',
             'target_amount' => 1000000,
-            'target_date' => now()->addMonths(6)->format('Y-m-d'),
         ]);
 
         $response->assertStatus(201)
@@ -223,5 +222,47 @@ class SavingsGoalFeatureTest extends TestCase
                 'id' => $goalId,
                 'name' => 'PC Gaming',
             ]);
+    }
+
+    public function test_create_savings_goal_rejects_past_target_date_and_non_positive_amount(): void
+    {
+        $this->postJson('/api/savings-goals', [
+            'name' => 'Target Kadaluarsa',
+            'target_amount' => 1000000,
+            'target_date' => now()->subDay()->format('Y-m-d'),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['target_date']);
+
+        $this->postJson('/api/savings-goals', [
+            'name' => 'Target Nol',
+            'target_amount' => 0,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['target_amount']);
+    }
+
+    public function test_deleting_savings_goal_with_existing_deposits_soft_deletes_goal_cleanly(): void
+    {
+        $createResponse = $this->postJson('/api/savings-goals', [
+            'name' => 'Dana Cadangan',
+            'target_amount' => 1500000,
+            'target_date' => now()->addMonths(3)->format('Y-m-d'),
+        ])->assertStatus(201);
+
+        $goalId = (string) $createResponse->json('data.id');
+
+        $this->postJson("/api/savings-goals/{$goalId}/deposits", [
+            'amount' => 300000,
+            'deposit_date' => now()->format('Y-m-d'),
+            'notes' => 'Setoran awal',
+        ])->assertStatus(201);
+
+        $this->deleteJson("/api/savings-goals/{$goalId}")
+            ->assertStatus(204);
+
+        $this->assertSoftDeleted('savings_goals', ['id' => $goalId]);
+
+        $this->getJson('/api/savings-goals')
+            ->assertStatus(200)
+            ->assertJsonMissing(['id' => $goalId]);
     }
 }

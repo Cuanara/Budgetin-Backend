@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreSavingsDepositRequest extends FormRequest
 {
@@ -22,14 +23,20 @@ class StoreSavingsDepositRequest extends FormRequest
      */
     public function rules(): array
     {
+        $userId = $this->user('api')?->id;
+
         return [
-            'wishlist_id' => ['nullable', 'uuid', 'exists:wishlists,id'],
+            'wishlist_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('wishlists', 'id')
+                    ->where('user_id', $userId),
+            ],
             'amount' => ['required', 'numeric', 'min:1'],
             'deposit_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],
         ];
-    }
-
+}
     public function messages(): array
     {
         return [
