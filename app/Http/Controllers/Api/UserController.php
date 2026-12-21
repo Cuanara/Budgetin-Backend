@@ -114,7 +114,7 @@ class UserController extends Controller
             );
         }
     }
-   }
+    
     #[OA\Delete(
     path: '/api/users/avatar',
     summary: 'Menghapus avatar profil user',
