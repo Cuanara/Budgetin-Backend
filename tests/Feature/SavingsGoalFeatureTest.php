@@ -33,7 +33,6 @@ class SavingsGoalFeatureTest extends TestCase
         $response = $this->postJson('/api/savings-goals', [
             'name' => 'Dana Darurat',
             'target_amount' => 1000000,
-            'target_date' => now()->addMonths(6)->format('Y-m-d'),
         ]);
 
         $response->assertStatus(201)

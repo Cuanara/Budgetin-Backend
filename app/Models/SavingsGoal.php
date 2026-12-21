@@ -20,7 +20,6 @@ class SavingsGoal extends Model
         'name',
         'target_amount',
         'current_amount',
-        'target_date',
         'status',
     ];
 
@@ -29,7 +28,6 @@ class SavingsGoal extends Model
         return [
             'target_amount' => 'decimal:2',
             'current_amount' => 'decimal:2',
-            'target_date' => 'date',
         ];
     }
 

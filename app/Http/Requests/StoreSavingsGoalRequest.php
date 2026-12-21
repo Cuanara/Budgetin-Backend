@@ -25,7 +25,6 @@ class StoreSavingsGoalRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:150'],
             'target_amount' => ['required', 'numeric', 'min:1'],
-            'target_date' => ['nullable', 'date', 'after_or_equal:today'],
         ];
     }
 
@@ -36,7 +35,6 @@ class StoreSavingsGoalRequest extends FormRequest
             'target_amount.required' => 'Target tabungan wajib diisi',
             'target_amount.numeric' => 'Target tabungan harus berupa angka.',
             'target_amount.min' => 'Target tabungan minimal 1.',
-            'target_date.after_or_equal' => 'Tanggal target tidak boleh sebelum hari ini.',
         ];
     }
 }

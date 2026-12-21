@@ -41,7 +41,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
     public function createForUser(array $data, string $userId): SavingsGoal
     {
@@ -63,7 +63,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
     public function updateForUser(string $id, string $userId, array $data): SavingsGoal
     {

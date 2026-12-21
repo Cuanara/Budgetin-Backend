@@ -66,13 +66,6 @@ class SavingsGoalController extends Controller
                         format: 'float',
                         example: 1000000
                     ),
-                    new OA\Property(
-                        property: 'target_date',
-                        type: 'string',
-                        format: 'date',
-                        nullable: true,
-                        example: '2026-12-31'
-                    ),
                 ]
             )
         ),
@@ -168,13 +161,6 @@ class SavingsGoalController extends Controller
                         format: 'float',
                         example: 2000000
                     ),
-                    new OA\Property(
-                        property: 'target_date',
-                        type: 'string',
-                        format: 'date',
-                        nullable: true,
-                        example: '2026-12-31'
-                    ),
                 ]
             )
         ),
@@ -225,13 +211,6 @@ class SavingsGoalController extends Controller
                         format: 'float',
                         example: 2000000
                     ),
-                    new OA\Property(
-                        property: 'target_date',
-                        type: 'string',
-                        format: 'date',
-                        nullable: true,
-                        example: '2026-12-31'
-                    ),
                 ]
             )
         ),
@@ -239,10 +218,6 @@ class SavingsGoalController extends Controller
             new OA\Response(
                 response: 201,
                 description: 'Tabungan berhasil diperbarui.'
-            ),
-            new OA\Response(
-                response: 401,
-                description: 'Unauthenticated.'
             ),
             new OA\Response(
                 response: 422,
