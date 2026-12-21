@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\AuthException;
-use App\Helpers\ResponseHelper;
 use App\Helpers\AuthContextHelper;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ChangePassword\ChangePasswordRequest;
 use App\Http\Requests\TokenDeviceRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
-use App\Http\Requests\ChangePassword\ChangePasswordRequest;
-use App\Helpers\AuthController;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -22,9 +21,72 @@ class UserController extends Controller
         private UserService $userService
     ) {}
 
-    /**
-     * Update profil pengguna.
-     */
+    #[OA\Put(
+        path: '/api/users/{id}',
+        summary: 'Memperbarui data profil pengguna',
+        description: 'Memperbarui nama (maksimal 30 karakter) dan informasi profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.',
+        security: [['bearerAuth' => []]],
+        tags: ['User Profile'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                description: 'UUID user yang sedang login',
+                schema: new OA\Schema(type: 'string', format: 'uuid')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', maxLength: 30, example: 'Nadia Putri'),
+                    new OA\Property(property: 'occupation', type: 'string', nullable: true, maxLength: 255, example: 'Mahasiswa'),
+                    new OA\Property(property: 'phone_number', type: 'string', nullable: true, maxLength: 20, example: '081234567890'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Berhasil memperbarui profil pengguna'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Akun tidak sesuai dengan yang login'),
+            new OA\Response(response: 422, description: 'Validasi gagal (termasuk jika mencoba mengubah email atau nama > 30 karakter)'),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
+        ]
+    )]
+    #[OA\Patch(
+        path: '/api/users/{id}',
+        summary: 'Memperbarui sebagian data profil pengguna',
+        description: 'Memperbarui nama (maksimal 30 karakter) atau foto profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.',
+        security: [['bearerAuth' => []]],
+        tags: ['User Profile'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                description: 'UUID user yang sedang login',
+                schema: new OA\Schema(type: 'string', format: 'uuid')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', maxLength: 30, example: 'Nadia Putri'),
+                    new OA\Property(property: 'occupation', type: 'string', nullable: true, maxLength: 255, example: 'Mahasiswa'),
+                    new OA\Property(property: 'phone_number', type: 'string', nullable: true, maxLength: 20, example: '081234567890'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Berhasil memperbarui profil pengguna'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Akun tidak sesuai dengan yang login'),
+            new OA\Response(response: 422, description: 'Validasi gagal'),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
+        ]
+    )]
     public function update(UpdateUserRequest $request, string $id): JsonResponse
     {
         try {
@@ -47,17 +109,16 @@ class UserController extends Controller
                     ? $e->getMessage()
                     : 'Terjadi kesalahan pada server',
                 $e instanceof AuthException
-                    ? $e->getCode()
+                    ? $e->getStatusCode()
                     : 500
             );
         }
     }
-
-
+    
     #[OA\Delete(
-        path: '/api/users/avatar',   
-        summary: 'Menghapus avatar profil user',
-        description: 'Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.',
+    path: '/api/users/avatar',
+    summary: 'Menghapus avatar profil user',
+    description: 'Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.',
         security: [['bearerAuth' => []]],
         tags: ['User'],
         parameters: [
@@ -264,7 +325,7 @@ class UserController extends Controller
     public function addTokenDevice(TokenDeviceRequest $request): JsonResponse
     {
         try {
-           $this->userService->registerDeviceToken($request->validated());
+            $this->userService->registerDeviceToken($request->validated());
 
             return ResponseHelper::success(null, 'Berhasil menambahkan token device');
         } catch (\Throwable $e) {
@@ -276,100 +337,104 @@ class UserController extends Controller
         }
     }
 
-
-#[OA\Put(
-    path: '/api/change-password',
-    summary: 'Mengubah password pengguna',
-    description: 'Mengubah password akun pengguna yang sedang login dengan memverifikasi password lama terlebih dahulu.',
-    security: [['bearerAuth' => []]],
-    requestBody: new OA\RequestBody(
-        required: true,
-        content: new OA\JsonContent(
-            required: ['current_password', 'password', 'password_confirmation'],
-            properties: [
-                new OA\Property(
-                    property: 'current_password',
-                    type: 'string',
-                    example: 'PasswordLama123'
-                ),
-                new OA\Property(
-                    property: 'password',
-                    type: 'string',
-                    minLength: 8,
-                    example: 'PasswordBaru123'
-                ),
-                new OA\Property(
-                    property: 'password_confirmation',
-                    type: 'string',
-                    example: 'PasswordBaru123'
-                ),
-            ]
-        )
-    ),
-    tags: ['User Profile'],
-    responses: [
-        new OA\Response(
-            response: 200,
-            description: 'Password berhasil diperbarui',
+    #[OA\Put(
+        path: '/api/change-password',
+        summary: 'Mengubah password pengguna',
+        description: 'Mengubah password akun pengguna yang sedang login dengan memverifikasi password lama terlebih dahulu.',
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
             content: new OA\JsonContent(
+                required: ['current_password', 'password', 'password_confirmation'],
                 properties: [
                     new OA\Property(
-                        property: 'status',
+                        property: 'current_password',
                         type: 'string',
-                        example: 'success'
+                        example: 'PasswordLama123'
                     ),
                     new OA\Property(
-                        property: 'message',
+                        property: 'password',
                         type: 'string',
-                        example: 'Password berhasil diperbarui'
+                        minLength: 8,
+                        example: 'PasswordBaru123'
                     ),
                     new OA\Property(
-                        property: 'data',
-                        type: 'object',
-                        nullable: true,
-                        example: null
+                        property: 'password_confirmation',
+                        type: 'string',
+                        example: 'PasswordBaru123'
                     ),
                 ]
             )
         ),
-        new OA\Response(
-            response: 401,
-            description: 'Unauthenticated'
-        ),
-        new OA\Response(
-            response: 422,
-            description: 'Validasi gagal atau password lama tidak sesuai'
-        ),
-        new OA\Response(
-            response: 500,
-            description: 'Terjadi kesalahan pada server'
-        ),
-    ]
-)]
+        tags: ['User Profile'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Password berhasil diperbarui',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: 'status',
+                            type: 'string',
+                            example: 'success'
+                        ),
+                        new OA\Property(
+                            property: 'message',
+                            type: 'string',
+                            example: 'Password berhasil diperbarui'
+                        ),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'object',
+                            nullable: true,
+                            example: null
+                        ),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated'
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validasi gagal atau password lama tidak sesuai'
+            ),
+            new OA\Response(
+                response: 429,
+                description: 'Terlalu banyak permintaan ganti password'
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Terjadi kesalahan pada server'
+            ),
+        ]
+    )]
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        try {
+            $userId = (string) AuthContextHelper::userLogin()->id();
 
-public function changePassword(ChangePasswordRequest $request): JsonResponse
-{
-    try {
-        $userId = (string) AuthContextHelper::userLogin()->id();
+            $this->userService->changePassword(
+                $userId,
+                $request->validated()
+            );
 
-        $this->userService->changePassword(
-            $userId,
-            $request->validated()
-        );
+            return ResponseHelper::success(
+                null,
+                'Password berhasil diperbarui'
+            );
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengubah password pengguna: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
 
-        return ResponseHelper::success(
-            null,
-            'Password berhasil diperbarui'
-        );
-    } catch (\Throwable $e) {
-        Log::error('Gagal mengubah password pengguna:'. $e->getMessage());
-
-        return ResponseHelper::error(
-            $e instanceof AuthException
-                ? $e->getMessage()
-                : 'Terjadi Kesalahan pada server',
-                $e instanceof AuthException ? $e->getCode() : 500
-        );
+            return ResponseHelper::error(
+                $e instanceof AuthException
+                    ? $e->getMessage()
+                    : 'Terjadi kesalahan pada server',
+                $e instanceof AuthException ? $e->getStatusCode() : 500
+            );
+        }
     }
-}
 }

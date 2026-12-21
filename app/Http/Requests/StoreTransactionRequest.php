@@ -35,6 +35,11 @@ class StoreTransactionRequest extends FormRequest
                     fn () => $this->input('source') === 'budget'
                         && $this->input('type') === 'expense'
                 ),
+                Rule::exists('categories', 'id')
+                    ->where(function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->orWhereNull('user_id');
+                    }),
             ],
 
             'savings_goal_id' => [
@@ -47,12 +52,13 @@ class StoreTransactionRequest extends FormRequest
             ],
 
             'wallet_id' => [
-                'nullable',
+                'required',
                 'uuid',
                 Rule::exists('wallets', 'id')
                     ->where('user_id', $userId)
                     ->whereNull('deleted_at'),
             ],
+
 
             'amount' => [
                 'required',
