@@ -3,10 +3,11 @@
 namespace App\Repositories;
 
 use App\Models\SavingsGoal;
+use App\Models\Wishlist;
 use App\Repositories\Contracts\SavingsGoalRepositoryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @extends BaseRepository<SavingsGoal>
@@ -25,7 +26,14 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     {
         /** @var Collection<int, SavingsGoal> $goals */
         $goals = $this->scopedForUser($userId)
-            ->with('wishlists')
+            ->with([
+                'wishlists' => function (HasMany $query) use ($userId): void {
+                    /** @var HasMany<Wishlist, SavingsGoal> $query */
+                    $query->where('user_id', $userId)
+                        ->where('in_savings', true)
+                        ->whereNotIn('status', ['archived', 'cancelled']);
+                },
+            ])
             ->latest()
             ->get();
 
@@ -33,16 +41,12 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
-    public function createForUser(array $data, ?string $userId = null): SavingsGoal
+    public function createForUser(array $data, string $userId): SavingsGoal
     {
         $goal = new SavingsGoal($data);
-
-        if ($userId !== null && $this->hasUserIdColumn()) {
-            $goal->setAttribute('user_id', $userId);
-        }
-
+        $goal->setAttribute('user_id', $userId);
         $goal->save();
 
         return $goal->refresh();
@@ -59,7 +63,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed> $data
      */
     public function updateForUser(string $id, string $userId, array $data): SavingsGoal
     {
@@ -81,24 +85,7 @@ class SavingsGoalRepository extends BaseRepository implements SavingsGoalReposit
      */
     private function scopedForUser(string $userId): Builder
     {
-        $query = $this->model->newQuery();
-
-        if ($this->hasUserIdColumn()) {
-            return $query->where('user_id', $userId);
-        }
-
-        return $query->where(function (Builder $builder) use ($userId): void {
-            $builder->whereHas('wishlists', fn (Builder $wq) => $wq->where('user_id', $userId))
-                ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId))
-                ->orWhere(function (Builder $standalone): void {
-                    $standalone->whereDoesntHave('wishlists')
-                        ->whereDoesntHave('deposits', fn (Builder $dq) => $dq->whereNotNull('wallet_id'));
-                });
-        });
-    }
-
-    private function hasUserIdColumn(): bool
-    {
-        return Schema::hasColumn('savings_goals', 'user_id');
+        return $this->model->newQuery()
+            ->where('user_id', $userId);
     }
 }
