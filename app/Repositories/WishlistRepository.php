@@ -57,15 +57,20 @@ class WishlistRepository extends BaseRepository implements WishlistRepositoryInt
     {
         $todayWib = Carbon::today('Asia/Jakarta')->toDateString();
 
-        // Sesuai desain: saat masa tunda berakhir, status menjadi pending_decision
-        // (Masa Tunda Selesai) baik saldo cukup maupun belum cukup.
-        Wishlist::where('user_id', $userId)
+         // Status wishlist kedaluwarsa diproses oleh notifyEndedDelays()
+         // agar perubahan status selalu disertai pengiriman notifikasi.
+        Wishlist::with('user')
+            ->where('user_id', $userId)
             ->where('status', 'delayed')
             ->whereNotNull('delay_until')
             ->whereDate('delay_until', '<=', $todayWib)
-            ->update([
-                'status' => 'pending_decision',
-            ]);
+            ->get()
+            ->each(function (Wishlist $wishlist) {
+                if ($this->claimPendingDecision($wishlist->id) && $wishlist->user) {
+                    $wishlist->status = 'pending_decision';
+                    $wishlist->user->notify(new \App\Notifications\WishlistDelayEnded($wishlist));
+                }
+            });
     }
 
     /**

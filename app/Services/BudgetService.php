@@ -54,7 +54,11 @@ class BudgetService extends BaseService
      */
     public function processRollover(string $userId, array $data): array
     {
-        return $this->budgetRepository->processRollover($userId, $data);
+        $result = $this->budgetRepository->processRollover($userId, $data);
+
+        rescue(fn () => app(NotificationTriggerService::class)->checkWishlistBalance($userId));
+
+        return $result;
     }
 
     /**

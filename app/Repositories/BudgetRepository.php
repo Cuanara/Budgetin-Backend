@@ -511,7 +511,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                         && Carbon::today('Asia/Jakarta')->gte(Carbon::parse($wishlist->delay_until)->startOfDay())
                         && (float) $wishlist->saved_amount >= (float) $wishlist->price
                     ) {
-                        $wishlist->status = 'pending_decision';
+                        // status diubah oleh sinkronisasi wishlist supaya notifikasi ikut terkirim
                     }
                     $wishlist->save();
                 }

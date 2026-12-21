@@ -15,24 +15,26 @@ class TransactionSucceed extends BaseNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Transaksi Berhasil Diterima';
+        return 'Transaksi Berhasil';
     }
 
     protected function message(object $notifiable): string
     {
-        $type = $this->transaction->type === 'income' ? 'pemasukan' : 'pengeluaran';
-        $amount = number_format((float) $this->transaction->amount, 0, ',', '.');
+        $income = $this->transaction->type === 'income';
+        $savings = $this->transaction->source === 'savings';
 
-        return "Penerimaan transaksi sebesar Rp{$amount} berupa {$type}";
+        $jenis = $income ? 'Pemasukan' : 'Pengeluaran';
+        $amount = number_format((float) $this->transaction->amount, 0, ',', '.');
+        $note = $this->transaction->description ? " ( {$this->transaction->description} )" : '';
+        $target = $savings ? 'Tabungan' : 'Budget bulanan';
+        $action = $income ? "ditambahkan ke {$target}" : "dicatat dari {$target}";
+        $saldo = $savings ? 'tabungan' : 'budget bulanan';
+
+        return "{$jenis} Rp. {$amount}{$note} sudah {$action}. Saldo {$saldo} sudah diperbarui.";
     }
 
-    /**
-     * @return array{transaction_id: string}
-     */
     protected function payload(object $notifiable): array
     {
-        return [
-            'transaction_id' => $this->transaction->id,
-        ];
+        return ['transaction_id' => $this->transaction->id];
     }
 }

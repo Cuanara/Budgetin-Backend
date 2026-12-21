@@ -260,6 +260,8 @@ class WishlistService
                 'in_savings' => true,
                 'notify_when_sufficient' => $notifyWhenSufficient,
             ]);
+
+            rescue(fn () => app(NotificationTriggerService::class)->checkWishlistBalance($userId));
             $updated->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
 
             return $updated;
