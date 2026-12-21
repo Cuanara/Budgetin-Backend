@@ -88,10 +88,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 ! ($e instanceof AuthenticationException) &&
                 ! ($e instanceof HttpExceptionInterface)
             ) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Terjadi kesalahan pada server',
-                ], 500);
+                return \Illuminate\Http\JsonResponse::fromJsonString(
+                    json_encode([
+                        'status' => 'error',
+                        'message' => 'Terjadi kesalahan pada server',
+                    ]),
+                    500
+                );
             }
         });
     })
