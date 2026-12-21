@@ -37,9 +37,11 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
      */
     public function filterByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = $this->model->newQuery()->whereIn(
-            'wallet_id',
-            Wallet::query()->select('id')->where('user_id', $userId)
+        $query = $this->model->newQuery()
+            ->with('category')
+            ->whereIn(
+                'wallet_id',
+             Wallet::query()->select('id')->where('user_id', $userId)
         );
 
         if (! empty($filters['start_date'])) {
