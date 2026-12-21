@@ -20,7 +20,15 @@ class TransactionResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'category_id' => $this->category_id,
+            'category' => $this->whenLoaded('category', function () {
+                return [
+                    'id' => $this->category->id,
+                    'name' => $this->category->name,
+                ];
+            }),
+            'wallet_id' => $this->wallet_id,
+            'savings_goal_id' => $this->savings_goal_id,
+            'source' => $this->source,
             'type' => $this->type,
             'amount' => $this->amount,
             'description' => $this->description,

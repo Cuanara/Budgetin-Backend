@@ -87,6 +87,7 @@ class NotificationDeliveryService extends BaseService
         bool $success,
         ?string $errorMessage = null,
         ?array $response = null,
+        bool $allowRetry = true,
     ): void {
         DB::transaction(function () use (
             $delivery,
@@ -94,6 +95,7 @@ class NotificationDeliveryService extends BaseService
             $success,
             $errorMessage,
             $response,
+            $allowRetry,
         ) {
             $lockedDelivery = $this->deliveryRepository->lockById(
                 (string) $delivery->id,
@@ -104,6 +106,7 @@ class NotificationDeliveryService extends BaseService
 
             if (
                 ! $success
+                && $allowRetry
                 && $lockedDelivery->attempts < $lockedDelivery->max_attempts
             ) {
                 $retryDelays = [1, 5];
@@ -142,6 +145,7 @@ class NotificationDeliveryService extends BaseService
         bool $success,
         ?string $errorMessage = null,
         ?array $response = null,
+        bool $allowRetry = true,
     ): NotificationDelivery {
         return DB::transaction(function () use (
             $notificationId,
@@ -150,6 +154,7 @@ class NotificationDeliveryService extends BaseService
             $success,
             $errorMessage,
             $response,
+            $allowRetry,
         ) {
             $delivery = $this->findOrCreateDelivery(
                 $notificationId,
@@ -161,7 +166,6 @@ class NotificationDeliveryService extends BaseService
                 (string) $delivery->id,
             );
 
-            // Hindari pencatatan percobaan pertama secara berulang.
             if ($lockedDelivery->attempts > 0) {
                 return $lockedDelivery;
             }
@@ -184,6 +188,7 @@ class NotificationDeliveryService extends BaseService
                 $success,
                 $errorMessage,
                 $response,
+                $allowRetry,
             );
 
             return $this->deliveryRepository->lockById(

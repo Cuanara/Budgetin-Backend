@@ -67,6 +67,7 @@ class DashboardFeatureTest extends TestCase
 
         // Tabungan milik user utama (terhubung lewat deposit.wallet)
         $emergencyGoal = SavingsGoal::create([
+            'user_id' => $this->user->id,
             'name' => 'Dana Darurat',
             'target_amount' => 10000000,
             'current_amount' => 6000000,
@@ -81,6 +82,7 @@ class DashboardFeatureTest extends TestCase
 
         // Tabungan milik user utama (terhubung lewat wishlist)
         $wishlistGoal = SavingsGoal::create([
+            'user_id' => $this->user->id,
             'name' => 'Wishlist',
             'target_amount' => 0,
             'current_amount' => 4650000,
@@ -100,6 +102,7 @@ class DashboardFeatureTest extends TestCase
 
         // Tabungan cancelled milik user utama tidak boleh dihitung
         $cancelledGoal = SavingsGoal::create([
+            'user_id' => $this->user->id,
             'name' => 'Batal',
             'target_amount' => 5000000,
             'current_amount' => 999999,
@@ -128,6 +131,7 @@ class DashboardFeatureTest extends TestCase
             'transaction_date' => '2026-11-10',
         ]);
         $otherGoal = SavingsGoal::create([
+            'user_id' => $otherUser->id,
             'name' => 'Tabungan Orang Lain',
             'target_amount' => 50000000,
             'current_amount' => 25000000,

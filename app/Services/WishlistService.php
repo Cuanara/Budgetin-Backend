@@ -28,6 +28,7 @@ class WishlistService
 
         return [
             'status' => 'archived',
+            'in_savings' => false,
             'paused_remaining_days' => $pausedRemainingDays !== null ? max(0, $pausedRemainingDays) : null,
             'archived_at' => $archivedAt,
         ];
@@ -56,20 +57,37 @@ class WishlistService
     }
 
     /**
-     * @return array{items: Collection<int, Wishlist>, total_wishlist_savings: float}
+     * @return array<string, mixed>
      */
-    public function getAll(?string $tab = null, ?string $sort = null, ?string $category = null): array
-    {
+    public function getAll(
+        ?string $tab = null,
+        ?string $sort = null,
+        ?string $category = null,
+        ?string $search = null,
+        ?string $filter = null
+    ): array {
         $userId = (string) Auth::guard('api')->id();
 
         $this->wishlistRepository->syncExpiredWishlistsForUser($userId);
 
-        $wishlists = $this->wishlistRepository->getAllByUser($userId, $tab, $sort, $category);
-        $totalWishlistSavings = $this->wishlistRepository->getTotalSavedAmountByUser($userId);
+        $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
+        $walletBalance = (float) $wishlistWallet->balance;
+
+        $wishlists = $this->wishlistRepository->getAllByUser($userId, $tab, $sort, $category, $search, $filter);
+        $this->attachWalletBalance($wishlists, $walletBalance);
+
+        $metrics = $this->wishlistRepository->getSummaryMetricsByUser($userId);
+        $remainingNeeded = max(0.0, $metrics['total_active_target'] - $walletBalance);
 
         return [
             'items' => $wishlists,
-            'total_wishlist_savings' => $totalWishlistSavings,
+            'wishlist_wallet_id' => (string) $wishlistWallet->id,
+            'total_wishlist_savings' => $walletBalance,
+            'remaining_needed_for_all_wishlists' => $remainingNeeded,
+            'total_archived_amount' => $metrics['total_archived_amount'],
+            'active_count' => $metrics['active_count'],
+            'archived_count' => $metrics['archived_count'],
+            'expired_count' => $metrics['expired_count'],
         ];
     }
 
@@ -79,7 +97,11 @@ class WishlistService
 
         $this->wishlistRepository->syncExpiredWishlistsForUser($userId);
 
-        return $this->wishlistRepository->findByUser($id, $userId);
+        $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
+        $wishlist = $this->wishlistRepository->findByUser($id, $userId);
+        $wishlist->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+        return $wishlist;
     }
 
     /**
@@ -90,6 +112,8 @@ class WishlistService
         return DB::transaction(function () use ($data) {
             $userId = (string) Auth::guard('api')->id();
             $delayDays = (int) ($data['delay_days'] ?? 7);
+
+            $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
 
             if (empty($data['savings_goal_id'])) {
                 $wishlistGoal = $this->wishlistRepository->findOrCreateWishlistSavingsGoal($userId);
@@ -107,8 +131,13 @@ class WishlistService
             $data['delay_until'] = Carbon::today('Asia/Jakarta')->addDays($delayDays)->toDateString();
             $data['archived_at'] = null;
             $data['status'] = 'delayed';
+            $data['in_savings'] = false;
+            $data['notify_when_sufficient'] = false;
 
-            return $this->wishlistRepository->create($data);
+            $wishlist = $this->wishlistRepository->create($data);
+            $wishlist->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+            return $wishlist;
         });
     }
 
@@ -126,6 +155,7 @@ class WishlistService
     {
         return DB::transaction(function () use ($id) {
             $userId = (string) Auth::guard('api')->id();
+            $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
             $wishlist = $this->wishlistRepository->findByUserForUpdate($id, $userId);
 
             if (in_array($wishlist->status, ['bought', 'cancelled'], true)) {
@@ -136,11 +166,13 @@ class WishlistService
 
             if ($wishlist->status === 'archived') {
                 if ($wishlist->archived_at === null) {
-                    return $this->wishlistRepository->updateWishlist(
+                    $wishlist = $this->wishlistRepository->updateWishlist(
                         $wishlist,
                         $this->buildArchivePayload($wishlist->paused_remaining_days, true, $wishlist)
                     );
                 }
+
+                $wishlist->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
 
                 return $wishlist;
             }
@@ -153,10 +185,13 @@ class WishlistService
                 )
             );
 
-            return $this->wishlistRepository->updateWishlist(
+            $updated = $this->wishlistRepository->updateWishlist(
                 $wishlist,
                 $this->buildArchivePayload($remainingDays)
             );
+            $updated->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+            return $updated;
         });
     }
 
@@ -164,6 +199,7 @@ class WishlistService
     {
         return DB::transaction(function () use ($id, $delayDays) {
             $userId = (string) Auth::guard('api')->id();
+            $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
             $wishlist = $this->wishlistRepository->findByUserForUpdate($id, $userId);
 
             if ($wishlist->status !== 'archived') {
@@ -173,21 +209,62 @@ class WishlistService
             }
 
             if ($delayDays !== null) {
-                $days = max(1, $delayDays);
+                $days = max(7, $delayDays);
             } elseif ($wishlist->paused_remaining_days !== null && $wishlist->paused_remaining_days > 0) {
                 // Diarsipkan manual oleh pengguna: lanjutkan sisa waktunya
                 $days = (int) $wishlist->paused_remaining_days;
             } else {
-                // Masuk arsip karena masa tunda habis & saldo kurang: ulangi sesuai waktu awal
-                $days = max(1, (int) ($wishlist->delay_days ?? 7));
+                // Masuk arsip setelah masa tunda habis: ulangi sesuai waktu awal (min 7 hari)
+                $days = max(7, (int) ($wishlist->delay_days ?? 7));
             }
 
-            return $this->wishlistRepository->updateWishlist($wishlist, [
+            $updated = $this->wishlistRepository->updateWishlist($wishlist, [
                 'status' => 'delayed',
                 'paused_remaining_days' => null,
                 'delay_until' => Carbon::today('Asia/Jakarta')->addDays($days)->toDateString(),
                 'archived_at' => null,
             ]);
+            $updated->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+            return $updated;
+        });
+    }
+
+    /**
+     * Memasukkan wishlist (yang masa tundanya selesai namun saldo belum cukup)
+     * ke dropdown Wishlist pada halaman Tabungan sambil tetap tampil di halaman Wishlist.
+     */
+    public function moveToSavings(string $id, bool $notifyWhenSufficient = false): Wishlist
+    {
+        return DB::transaction(function () use ($id, $notifyWhenSufficient) {
+            $userId = (string) Auth::guard('api')->id();
+            $this->wishlistRepository->syncExpiredWishlistsForUser($userId);
+
+            $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
+            $wishlist = $this->wishlistRepository->findByUserForUpdate($id, $userId);
+
+            if (in_array($wishlist->status, ['bought', 'cancelled', 'archived'], true)) {
+                throw ValidationException::withMessages([
+                    'wishlist' => 'Wishlist yang sudah dibeli, dibatalkan, atau diarsipkan tidak dapat dimasukkan ke tabungan.',
+                ]);
+            }
+
+            $savingsGoalId = $wishlist->savings_goal_id;
+            if (empty($savingsGoalId)) {
+                $wishlistGoal = $this->wishlistRepository->findOrCreateWishlistSavingsGoal($userId);
+                $savingsGoalId = $wishlistGoal->id;
+            }
+
+            $updated = $this->wishlistRepository->updateWishlist($wishlist, [
+                'savings_goal_id' => $savingsGoalId,
+                'in_savings' => true,
+                'notify_when_sufficient' => $notifyWhenSufficient,
+            ]);
+
+            rescue(fn () => app(NotificationTriggerService::class)->checkWishlistBalance($userId));
+            $updated->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+            return $updated;
         });
     }
 
@@ -201,38 +278,50 @@ class WishlistService
 
             if ($wishlist->status !== 'pending_decision') {
                 throw ValidationException::withMessages([
-                    'wishlist' => 'Wishlist belum siap untuk keputusan pembelian. Pastikan masa tunda telah selesai dan saldo mencukupi.',
+                    'wishlist' => 'Wishlist belum siap untuk keputusan pembelian. Pastikan masa tunda telah selesai.',
                 ]);
             }
 
             if ($purchased) {
-                if ((float) $wishlist->saved_amount < (float) $wishlist->price) {
+                $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId, true);
+                $walletBalance = (float) $wishlistWallet->balance;
+                $price = (float) $wishlist->price;
+
+                if ($walletBalance < $price) {
                     throw ValidationException::withMessages([
-                        'saved_amount' => 'Saldo tabungan wishlist tidak mencukupi untuk membeli barang ini.',
+                        'wishlist_wallet_balance' => 'Saldo dompet wishlist tidak mencukupi untuk membeli barang ini.',
                     ]);
                 }
 
-                $remainingBalance = max(0.0, (float) $wishlist->saved_amount - (float) $wishlist->price);
+                $updatedWallet = $this->wishlistRepository->deductWishlistWalletBalance($wishlistWallet, $price);
 
                 if ($wishlist->savings_goal_id) {
                     $this->wishlistRepository->deductSavingsGoalAmount(
                         (string) $wishlist->savings_goal_id,
                         $userId,
-                        (float) $wishlist->price
+                        $price
                     );
                 }
 
-                return $this->wishlistRepository->updateWishlist($wishlist, [
-                    'saved_amount' => $remainingBalance,
+                $updated = $this->wishlistRepository->updateWishlist($wishlist, [
                     'status' => 'bought',
+                    'in_savings' => false,
+                    'notify_when_sufficient' => false,
                     'archived_at' => null,
                 ]);
+                $updated->setAttribute('wishlist_wallet_balance', (float) $updatedWallet->balance);
+
+                return $updated;
             }
 
-            return $this->wishlistRepository->updateWishlist(
+            $wishlistWallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
+            $updated = $this->wishlistRepository->updateWishlist(
                 $wishlist,
                 $this->buildArchivePayload(null)
             );
+            $updated->setAttribute('wishlist_wallet_balance', (float) $wishlistWallet->balance);
+
+            return $updated;
         });
     }
 
@@ -241,5 +330,15 @@ class WishlistService
         $cutoffDate = Carbon::now('Asia/Jakarta')->subDays($days);
 
         return $this->wishlistRepository->deleteExpiredArchivedWishlists($cutoffDate, $chunkSize);
+    }
+
+    /**
+     * @param  Collection<int, Wishlist>  $wishlists
+     */
+    private function attachWalletBalance(Collection $wishlists, float $walletBalance): void
+    {
+        foreach ($wishlists as $wishlist) {
+            $wishlist->setAttribute('wishlist_wallet_balance', $walletBalance);
+        }
     }
 }

@@ -13,47 +13,69 @@ class StoreTransactionRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $userId = $this->user()?->id;
+
         return [
-            'category_id' => [
-                'required',
-                'uuid',
-                Rule::exists('categories', 'id')
-                    ->where('user_id', $this->user()->id),
-            ],
-            'wallet_id' => [
-                'nullable',
-                'uuid',
-                'exists:wallets,id',
-            ],
-            'savings_goal_id' => [
-                'nullable',
-                'uuid',
-                'exists:savings_goals,id',
-            ],
             'type' => [
                 'required',
-                'in:income,expense',
+                Rule::in(['income', 'expense']),
             ],
+
+            'source' => [
+                'required',
+                Rule::in(['budget', 'savings']),
+            ],
+
+            'category_id' => [
+                'nullable',
+                'uuid',
+                Rule::requiredIf(
+                    fn () => $this->input('source') === 'budget'
+                        && $this->input('type') === 'expense'
+                ),
+                Rule::exists('categories', 'id')
+                    ->where(function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->orWhereNull('user_id');
+                    }),
+            ],
+
+            'savings_goal_id' => [
+                'nullable',
+                'required_if:source,savings',
+                'uuid',
+                Rule::exists('savings_goals', 'id')
+                    ->where('user_id', $userId)
+                    ->whereNull('deleted_at'),
+            ],
+
+            'wallet_id' => [
+                'required',
+                'uuid',
+                Rule::exists('wallets', 'id')
+                    ->where('user_id', $userId)
+                    ->whereNull('deleted_at'),
+            ],
+
+
             'amount' => [
                 'required',
                 'numeric',
                 'min:0.01',
             ],
+
             'transaction_date' => [
                 'required',
                 'date',
             ],
+
             'description' => [
                 'nullable',
                 'string',
             ],
+
             'notes' => [
                 'nullable',
                 'string',
@@ -64,19 +86,20 @@ class StoreTransactionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'category_id.exists' => 'Kategori tidak ditemukan.',
-            'category_id.required' => 'Kategori wajib diisi.',
-            'wallet_id.exists' => 'Dompet tidak ditemukan.',
-            'savings_goal_id.exists' => 'Target tabungan tidak ditemukan.',
             'type.required' => 'Jenis transaksi wajib diisi.',
             'type.in' => 'Jenis transaksi harus income atau expense.',
+            'source.required' => 'Sumber transaksi wajib dipilih.',
+            'source.in' => 'Sumber transaksi harus budget atau savings.',
+            'category_id.required_if' => 'Kategori budget wajib dipilih untuk pengeluaran.',
+            'category_id.exists' => 'Kategori tidak ditemukan.',
+            'savings_goal_id.required_if' => 'Target tabungan wajib dipilih.',
+            'savings_goal_id.exists' => 'Target tabungan tidak ditemukan atau bukan milik Anda.',
+            'wallet_id.exists' => 'Dompet tidak ditemukan atau bukan milik Anda.',
             'amount.required' => 'Jumlah transaksi wajib diisi.',
             'amount.numeric' => 'Jumlah transaksi harus berupa angka.',
             'amount.min' => 'Jumlah transaksi minimal 0.01.',
             'transaction_date.required' => 'Tanggal transaksi wajib diisi.',
             'transaction_date.date' => 'Format tanggal transaksi tidak valid.',
-            'description.string' => 'Deskripsi harus berupa teks.',
-            'notes.string' => 'Catatan harus berupa teks.',
         ];
     }
 }

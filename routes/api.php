@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\SubcategoryController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WalletController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,12 +29,19 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:sensitive-write');
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
+    // Wallets
+    Route::get('wallets', [WalletController::class, 'index'])
+        ->name('wallets.index');
+    Route::post('wallets', [WalletController::class, 'store'])
+        ->middleware('throttle:sensitive-write')
+        ->name('wallets.store');
 
     // User Profile
     Route::put('change-password', [UserController::class, 'changePassword'])->middleware('throttle:change-password');
 
     Route::prefix('users')->group(function () {
         Route::post('/token-device', [UserController::class, 'addTokenDevice']);
+        Route::delete('/avatar', [UserController::class, 'deleteAvatar']);
     });
     Route::apiResource('users', UserController::class)->only(['update', 'destroy']);
 
@@ -42,11 +50,15 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('transactions', [TransactionController::class, 'store'])
         ->middleware('throttle:sensitive-write')
         ->name('transactions.store');
+    Route::delete('/transactions/{id}', [TransactionController::class, 'destroy'])
+        ->name('transactions.destroy');
 
     // Wishlists
     Route::prefix('wishlists')->group(function () {
         Route::post('/{id}/archive', [WishlistController::class, 'archive']);
         Route::post('/{id}/unarchive', [WishlistController::class, 'unarchive']);
+        Route::post('/{id}/move-to-savings', [WishlistController::class, 'moveToSavings'])
+            ->middleware('throttle:sensitive-write');
         Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase'])
             ->middleware('throttle:sensitive-write');
     });

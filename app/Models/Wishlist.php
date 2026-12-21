@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property float|null $wishlist_wallet_balance
+ */
 class Wishlist extends Model
 {
     /** @use HasFactory<Factory<self>> */
@@ -29,6 +32,8 @@ class Wishlist extends Model
         'delay_until',
         'notes',
         'status',
+        'in_savings',
+        'notify_when_sufficient',
         'archived_at',
     ];
 
@@ -40,6 +45,8 @@ class Wishlist extends Model
             'delay_days' => 'integer',
             'paused_remaining_days' => 'integer',
             'delay_until' => 'date',
+            'in_savings' => 'boolean',
+            'notify_when_sufficient' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }

@@ -17,15 +17,18 @@ class UnarchiveWishlistRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'delay_days' => ['nullable', 'integer', 'min:1', 'max:365'],
+            'delay_days' => ['nullable', 'integer', 'min:7', 'max:365'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
             'delay_days.integer' => 'Masa tunda harus berupa angka bulat.',
-            'delay_days.min' => 'Masa tunda minimal 1 hari.',
+            'delay_days.min' => 'Masa tunda minimal 7 hari.',
             'delay_days.max' => 'Masa tunda maksimal 365 hari.',
         ];
     }

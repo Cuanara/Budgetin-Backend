@@ -7,8 +7,8 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8000",
-            "description": "Local"
+            "url": "/",
+            "description": "Current Host"
         }
     ],
     "paths": {
@@ -1503,13 +1503,13 @@
                         "description": "Laporan keuangan berhasil diambil"
                     },
                     "401": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Unauthenticated"
                     },
                     "422": {
-                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                        "description": "Validasi gagal"
                     },
                     "500": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
@@ -1562,13 +1562,16 @@
                         }
                     },
                     "401": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Unauthenticated"
                     },
                     "422": {
-                        "$ref": "#/components/schemas/ValidationErrorResponse"
+                        "description": "Validasi gagal"
+                    },
+                    "429": {
+                        "description": "Terlalu banyak permintaan"
                     },
                     "500": {
-                        "$ref": "#/components/schemas/ErrorResponse"
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
@@ -2066,12 +2069,6 @@
                                         "type": "number",
                                         "format": "float",
                                         "example": 1000000
-                                    },
-                                    "target_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-12-31",
-                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -2172,12 +2169,6 @@
                                         "type": "number",
                                         "format": "float",
                                         "example": 2000000
-                                    },
-                                    "target_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-12-31",
-                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -2276,12 +2267,6 @@
                                         "type": "number",
                                         "format": "float",
                                         "example": 2000000
-                                    },
-                                    "target_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-12-31",
-                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -2292,9 +2277,6 @@
                 "responses": {
                     "201": {
                         "description": "Tabungan berhasil diperbarui."
-                    },
-                    "401": {
-                        "description": "Unauthenticated."
                     },
                     "422": {
                         "description": "Validasi gagal."
@@ -2783,7 +2765,205 @@
                 ]
             }
         },
+        "/api/transactions/{id}": {
+            "delete": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Hapus transaksi",
+                "description": "Menghapus transaksi milik user yang sedang login. Saldo wallet dan target tabungan akan disesuaikan kembali.",
+                "operationId": "bc63b06ba9e12cac8ef887c638602dd5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID transaksi yang akan dihapus",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "01a1f7a2-cf56-71b0-acd3-c747f1420c7d"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Transaksi berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Transaksi berhasil dihapus."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "422": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    "500": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/users/avatar": {
+            "delete": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Menghapus avatar profil user",
+                "description": "Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.",
+                "operationId": "a8a9b6c848eff614ff7933925a1887a8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID user pemilik avatar",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "01a1fdd4-b997-73bf-b43b-5cafcd4279df"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Avatar berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Avatar profil berhasil dihapus."
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum login atau token tidak valid"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/users/{id}": {
+            "put": {
+                "tags": [
+                    "User Profile"
+                ],
+                "summary": "Memperbarui data profil pengguna",
+                "description": "Memperbarui nama (maksimal 30 karakter) dan informasi profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.",
+                "operationId": "070e37fc9aff78ae73860751bc990ed3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID user yang sedang login",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nadia Putri",
+                                        "maxLength": 30
+                                    },
+                                    "occupation": {
+                                        "type": "string",
+                                        "example": "Mahasiswa",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone_number": {
+                                        "type": "string",
+                                        "example": "081234567890",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil memperbarui profil pengguna"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "422": {
+                        "description": "Validasi gagal (termasuk jika mencoba mengubah email atau nama > 30 karakter)"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "User"
@@ -2888,6 +3068,77 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "User Profile"
+                ],
+                "summary": "Memperbarui sebagian data profil pengguna",
+                "description": "Memperbarui nama (maksimal 30 karakter) atau foto profil pengguna yang sedang login. Email tidak dapat diubah dan sesi autentikasi tetap aktif.",
+                "operationId": "ec1a01d2866589706335eebfd122b258",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID user yang sedang login",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nadia Putri",
+                                        "maxLength": 30
+                                    },
+                                    "occupation": {
+                                        "type": "string",
+                                        "example": "Mahasiswa",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "phone_number": {
+                                        "type": "string",
+                                        "example": "081234567890",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil memperbarui profil pengguna"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
@@ -3079,6 +3330,81 @@
                     "422": {
                         "description": "Validasi gagal atau password lama tidak sesuai"
                     },
+                    "429": {
+                        "description": "Terlalu banyak permintaan ganti password"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/wallets": {
+            "get": {
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Daftar wallet pengguna",
+                "operationId": "63be494cc2a75bdcdea40324e72d817c",
+                "responses": {
+                    "200": {
+                        "description": "Daftar wallet berhasil diambil"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Tambah wallet pengguna",
+                "description": "Membuat wallet baru untuk pengguna yang sedang login dengan saldo awal 0.",
+                "operationId": "54ea118203ee890d333302308c8dee42",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Tabungan",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Wallet berhasil ditambahkan"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    },
                     "500": {
                         "description": "Terjadi kesalahan pada server"
                     }
@@ -3141,6 +3467,30 @@
                             "enum": [
                                 "Barang",
                                 "Non Barang"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari wishlist berdasarkan nama item",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "description": "Filter status sesuai dropdown: delay_not_ended, delay_ended, achieved, not_achieved",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "delay_not_ended",
+                                "delay_ended",
+                                "achieved",
+                                "not_achieved"
                             ]
                         }
                     }
@@ -3384,10 +3734,11 @@
                             "schema": {
                                 "properties": {
                                     "delay_days": {
-                                        "description": "Opsional: durasi tunda baru (1-365 hari)",
+                                        "description": "Opsional: durasi tunda baru (7-365 hari)",
                                         "type": "integer",
                                         "example": null,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "minimum": 7
                                     }
                                 },
                                 "type": "object"
@@ -3407,6 +3758,65 @@
                     },
                     "422": {
                         "description": "Wishlist bukan berstatus arsip atau validasi gagal."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/wishlists/{id}/move-to-savings": {
+            "post": {
+                "tags": [
+                    "Wishlist"
+                ],
+                "summary": "Masukkan wishlist ke daftar Tabungan (dropdown Wishlist)",
+                "description": "Menandai wishlist agar tampil di bawah dropdown Wishlist pada halaman Tabungan sambil tetap tampil di halaman Wishlist, serta menyimpan opsi notifikasi saat saldo cukup.",
+                "operationId": "b4c718b91d34fe65f7c16dd1b9c66651",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "UUID wishlist",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "notify_when_sufficient": {
+                                        "description": "Aktifkan notifikasi saat saldo dompet wishlist mencukupi",
+                                        "type": "boolean",
+                                        "example": true,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Wishlist berhasil dimasukkan ke tabungan."
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "404": {
+                        "description": "Wishlist tidak ditemukan."
+                    },
+                    "422": {
+                        "description": "Wishlist tidak dapat dimasukkan ke tabungan."
                     }
                 },
                 "security": [
@@ -3590,12 +4000,16 @@
             "description": "Transactions"
         },
         {
+            "name": "User Profile",
+            "description": "User Profile"
+        },
+        {
             "name": "User",
             "description": "User"
         },
         {
-            "name": "User Profile",
-            "description": "User Profile"
+            "name": "Wallets",
+            "description": "Wallets"
         },
         {
             "name": "Wishlist",

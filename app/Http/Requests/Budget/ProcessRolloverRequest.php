@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Budget;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProcessRolloverRequest extends FormRequest
 {
@@ -16,12 +17,26 @@ class ProcessRolloverRequest extends FormRequest
      */
     public function rules(): array
     {
+        $userId = $this->user()->id;
+
         return [
             'source_month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'source_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
-            'target_type' => ['required', 'string', 'in:next_month_budget,savings_goal,wishlist,emergency_fund,skip'],
-            'savings_goal_id' => ['nullable', 'uuid', 'exists:savings_goals,id'],
-            'wishlist_id' => ['nullable', 'uuid', 'exists:wishlists,id'],
+            'target_type' => [
+                'required',
+                'string',
+                'in:next_month_budget,savings_goal,wishlist,emergency_fund,skip',
+            ],
+            'savings_goal_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('savings_goals', 'id')->where('user_id', $userId),
+            ],
+            'wishlist_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('wishlists', 'id')->where('user_id', $userId),
+            ],
         ];
     }
 

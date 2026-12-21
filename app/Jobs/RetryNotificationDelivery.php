@@ -74,22 +74,21 @@ class RetryNotificationDelivery implements ShouldQueue
                 'result' => $item?->result(),
                 'error' => $errorMessage,
             ];
+            $invalidToken = $item !== null && (
+                $item->messageTargetWasInvalid()
+                || $item->messageWasSentToUnknownToken()
+            );
 
-            $deliveryService->finishAttempt(
+                        $deliveryService->finishAttempt(
                 $delivery,
                 $attempt,
                 $success,
                 $errorMessage,
                 $response,
+                ! $invalidToken,
             );
 
-            if (
-                $item !== null
-                && (
-                    $item->messageTargetWasInvalid()
-                    || $item->messageWasSentToUnknownToken()
-                )
-            ) {
+            if ($invalidToken) {
                 $deviceTokenRepository->deleteByToken(
                     $deviceToken->token,
                 );
@@ -107,7 +106,6 @@ class RetryNotificationDelivery implements ShouldQueue
                 ],
             );
         }
-
         $delivery = $deliveryRepository->findWithDeviceToken(
             $this->deliveryId,
         );

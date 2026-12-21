@@ -14,4 +14,9 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
     {
         return User::class;
     }
+
+    public function clearAvatar(string $id): User
+    {
+        return $this->update($id, ['avatar' => null]);
+    }
 }

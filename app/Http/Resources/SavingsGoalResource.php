@@ -23,7 +23,6 @@ class SavingsGoalResource extends JsonResource
             'name' => $this->name,
             'target_amount' => $this->target_amount,
             'current_amount' => $this->current_amount,
-            'target_date' => $this->target_date,
             'status' => $this->status,
             'wishlists' => WishlistResource::collection($this->whenLoaded('wishlists')),
             'created_at' => $this->created_at,

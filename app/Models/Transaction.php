@@ -1,12 +1,12 @@
 <?php
 
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transaction extends Model
 {
@@ -17,7 +17,9 @@ class Transaction extends Model
     protected $fillable = [
         'wallet_id',
         'category_id',
+        'savings_goal_id',
         'type',
+        'source',
         'amount',
         'transaction_date',
         'notes',
@@ -82,5 +84,15 @@ class Transaction extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function savingsGoal(): BelongsTo
+    {
+        return $this->belongsTo(SavingsGoal::class);
+    }
+
+    public function savingsDeposits(): HasMany
+    {
+        return $this->hasMany(SavingsDeposit::class, 'transaction_id');
     }
 }
