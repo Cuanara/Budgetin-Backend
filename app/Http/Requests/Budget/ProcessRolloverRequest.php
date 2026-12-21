@@ -33,6 +33,8 @@ class ProcessRolloverRequest extends FormRequest
         return [
             'target_type.required' => 'Tujuan pengalokasian sisa budget wajib dipilih.',
             'target_type.in' => 'Tujuan pengalokasian harus salah satu dari: next_month_budget, savings_goal, wishlist, emergency_fund, skip.',
+            'savings_goal_id.exists' => 'Target tabungan tidak ditemukan.',
+            'wishlist_id.exists' => 'Wishlist tidak ditemukan.',
         ];
     }
 }
