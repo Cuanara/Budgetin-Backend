@@ -13,6 +13,7 @@ use App\Models\Wallet;
 use App\Models\Wishlist;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,25 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
     protected function model(): string
     {
         return Budget::class;
+    }
+
+    /**
+     * Query target tabungan milik user (mendukung user_id langsung maupun data lama dengan user_id NULL).
+     *
+     * @return Builder<SavingsGoal>
+     */
+    protected function ownedSavingsGoalsQuery(string $userId): Builder
+    {
+        return SavingsGoal::query()->where(function (Builder $query) use ($userId): void {
+            $query->where('user_id', $userId)
+                ->orWhere(function (Builder $legacy) use ($userId): void {
+                    $legacy->whereNull('user_id')
+                        ->where(function (Builder $rel) use ($userId): void {
+                            $rel->whereHas('wishlists', fn (Builder $wq) => $wq->where('user_id', $userId))
+                                ->orWhereHas('deposits.wallet', fn (Builder $dq) => $dq->where('user_id', $userId));
+                        });
+                });
+        });
     }
 
     protected function getMainWalletBalance(string $userId): float
@@ -83,6 +103,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
             if ($allocation->category_id) {
                 $spent = (float) Transaction::whereHas('wallet', fn ($q) => $q->where('user_id', $userId))
+                    ->where('source', 'budget')
                     ->where('type', 'expense')
                     ->where('category_id', $allocation->category_id)
                     ->whereYear('transaction_date', $year)
@@ -245,6 +266,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
     public function getMonthlySpentTotal(string $userId, int $month, int $year): float
     {
         return (float) Transaction::whereHas('wallet', fn ($q) => $q->where('user_id', $userId))
+            ->where('source', 'budget')
             ->where('type', 'expense')
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
@@ -305,7 +327,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
             && $prevBudget->rollover_processed_at === null
             && $remainingBudget > 0;
 
-        $savingsOptions = SavingsGoal::where('user_id', $userId)
+        $savingsOptions = $this->ownedSavingsGoalsQuery($userId)
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'current_amount', 'target_amount'])
@@ -396,6 +418,7 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
 
                 if (! $nextBudget) {
                     $incomeSum = (float) Transaction::whereHas('wallet', fn ($q) => $q->where('user_id', $userId))
+                        ->where('source', 'budget')
                         ->where('type', 'income')
                         ->whereYear('transaction_date', $nextYear)
                         ->whereMonth('transaction_date', $nextMonth)
@@ -429,8 +452,8 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                     ->first();
 
                 if (! empty($data['savings_goal_id'])) {
-                    $savingsGoal = SavingsGoal::where('id', $data['savings_goal_id'])
-                        ->where('user_id', $userId)
+                    $savingsGoal = $this->ownedSavingsGoalsQuery($userId)
+                        ->where('id', $data['savings_goal_id'])
                         ->lockForUpdate()
                         ->first();
 
@@ -461,6 +484,18 @@ class BudgetRepository extends BaseRepository implements BudgetRepositoryInterfa
                         $savingsGoal->save();
                     }
                 }
+
+                SavingsDeposit::create([
+                    'savings_goal_id' => $savingsGoal->id,
+                    'wallet_id' => $wallet?->id,
+                    'amount' => $remainingBudget,
+                    'type' => 'deposit',
+                    'deposit_date' => $now->toDateString(),
+                    'notes' => "Rollover sisa budget bulan {$sourceMonth}/{$sourceYear}",
+                ]);
+
+                $savingsGoal->current_amount = (float) $savingsGoal->current_amount + $remainingBudget;
+                $savingsGoal->save();
 
                 if ($targetType === 'wishlist' && ! empty($data['wishlist_id'])) {
                     $wishlist = Wishlist::where('id', $data['wishlist_id'])

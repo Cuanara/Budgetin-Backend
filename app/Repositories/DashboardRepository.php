@@ -49,6 +49,7 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
     {
         return $this->userTransactionsQuery($userId)
             ->with('category')
+            ->where('source', 'budget')
             ->where('type', 'expense')
             ->whereMonth('transaction_date', $month)
             ->whereYear('transaction_date', $year)
@@ -60,6 +61,7 @@ class DashboardRepository extends BaseRepository implements DashboardRepositoryI
     public function getMonthlyExpenseTotal(string $userId, int $month, int $year): float
     {
         return (float) $this->userTransactionsQuery($userId)
+            ->where('source', 'budget')
             ->where('type', 'expense')
             ->whereMonth('transaction_date', $month)
             ->whereYear('transaction_date', $year)

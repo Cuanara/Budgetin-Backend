@@ -27,6 +27,7 @@ class StoreWishlistRequest extends FormRequest
      */
     public function rules(): array
     {
+        $userId = $this->user()?->id;
         return [
             'item_name' => ['required', 'string', 'max:200'],
             'category' => ['required', 'string', 'in:Barang,Non Barang'],

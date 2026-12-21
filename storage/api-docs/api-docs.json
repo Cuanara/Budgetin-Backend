@@ -7,8 +7,8 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8000",
-            "description": "Local"
+            "url": "/",
+            "description": "Current Host"
         }
     ],
     "paths": {
@@ -2843,6 +2843,67 @@
                     },
                     "500": {
                         "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/users/avatar": {
+            "delete": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Menghapus avatar profil user",
+                "description": "Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.",
+                "operationId": "a8a9b6c848eff614ff7933925a1887a8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID user pemilik avatar",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "01a1fdd4-b997-73bf-b43b-5cafcd4279df"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Avatar berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Avatar profil berhasil dihapus."
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum login atau token tidak valid"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
                     }
                 },
                 "security": [
