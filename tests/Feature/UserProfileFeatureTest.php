@@ -142,8 +142,10 @@ class UserProfileFeatureTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertStatus(200);
 
-        $firstAvatarPath = (string) $firstResponse->json('data.avatar');
-        $this->assertNotEmpty($firstAvatarPath);
+        $firstAvatarUrl = (string) $firstResponse->json('data.avatar');
+        $firstAvatarPath = (string) $this->user->refresh()->avatar;
+        $this->assertNotEmpty($firstAvatarUrl);
+        $this->assertStringContainsString($firstAvatarPath, $firstAvatarUrl);
         Storage::disk('public')->assertExists($firstAvatarPath);
 
         // Ganti avatar -> file lama terhapus, file baru tersimpan
@@ -154,7 +156,9 @@ class UserProfileFeatureTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertStatus(200);
 
-        $secondAvatarPath = (string) $secondResponse->json('data.avatar');
+        $secondAvatarUrl = (string) $secondResponse->json('data.avatar');
+        $secondAvatarPath = (string) $this->user->refresh()->avatar;
+        $this->assertStringContainsString($secondAvatarPath, $secondAvatarUrl);
         Storage::disk('public')->assertMissing($firstAvatarPath);
         Storage::disk('public')->assertExists($secondAvatarPath);
 

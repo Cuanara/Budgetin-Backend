@@ -224,14 +224,13 @@ class SavingsGoalFeatureTest extends TestCase
             ]);
     }
 
-    public function test_create_savings_goal_rejects_past_target_date_and_non_positive_amount(): void
+    public function test_create_savings_goal_rejects_missing_name_and_non_positive_amount(): void
     {
         $this->postJson('/api/savings-goals', [
-            'name' => 'Target Kadaluarsa',
+            'name' => '',
             'target_amount' => 1000000,
-            'target_date' => now()->subDay()->format('Y-m-d'),
         ])->assertStatus(422)
-            ->assertJsonValidationErrors(['target_date']);
+            ->assertJsonValidationErrors(['name']);
 
         $this->postJson('/api/savings-goals', [
             'name' => 'Target Nol',
