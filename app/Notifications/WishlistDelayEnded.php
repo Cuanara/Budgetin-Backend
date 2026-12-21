@@ -15,17 +15,14 @@ class WishlistDelayEnded extends BaseNotification
 
     protected function title(object $notifiable): string
     {
-        return 'Masa Tunda Wishlist Berakhir';
+        return 'Masa Tunda Berakhir';
     }
 
     protected function message(object $notifiable): string
     {
-        return "Sudah {$this->wishlist->delay_days} hari sejak kamu menyimpan barang ini.";
+        return "Masa tunda untuk “{$this->wishlist->item_name}” sudah habis nih, kira kira kamu jadi tetep mau beli ga nih?";
     }
 
-    /**
-     * @return array{wishlist_id: string, item_name: string, price: float}
-     */
     protected function payload(object $notifiable): array
     {
         return [
@@ -35,11 +32,8 @@ class WishlistDelayEnded extends BaseNotification
         ];
     }
 
-    // FCM cukup kirim id saja (sama seperti versi sebelumnya)
     protected function fcmData(object $notifiable): array
     {
-        return [
-            'wishlist_id' => $this->wishlist->id,
-        ];
+        return ['wishlist_id' => $this->wishlist->id];
     }
 }

@@ -37,6 +37,8 @@ class TransactionService extends BaseService
 
         $transaction->user->notify(new TransactionSucceed($transaction));
 
+        rescue(fn () => app(NotificationTriggerService::class)->checkBudgetUsage((string) $userId));
+
         return $transaction;
     }
 
