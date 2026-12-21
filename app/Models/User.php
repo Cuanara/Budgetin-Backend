@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -31,7 +32,7 @@ use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
  * @property bool $notification_wishlist
  * @property bool $notification_saving
  * @property Carbon|null $email_verified_at
- * @property string|null $password null untuk user yang daftar via Google
+ * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -120,6 +121,16 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail, Passk
     }
 
     /**
+     * Relasi notifikasi menggunakan model custom.
+     *
+     * @return MorphMany<Notification, $this>
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(Notification::class, 'notifiable')->latest();
+    }
+
+    /**
      * @return array<int, string>
      */
     public function routeNotificationForFcm(): array
@@ -127,17 +138,12 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail, Passk
         return $this->userDeviceTokens()->pluck('token')->all();
     }
 
-    /**
-     * ID yang disimpan di klaim "sub" token JWT (UUID user).
-     */
     public function getJWTIdentifier(): mixed
     {
         return $this->getKey();
     }
 
     /**
-     * Klaim tambahan di token JWT.
-     *
      * @return array<string, mixed>
      */
     public function getJWTCustomClaims(): array
