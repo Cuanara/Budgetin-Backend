@@ -52,7 +52,7 @@ class StoreTransactionRequest extends FormRequest
             ],
 
             'wallet_id' => [
-                'required',
+                'nullable',
                 'uuid',
                 Rule::exists('wallets', 'id')
                     ->where('user_id', $userId)

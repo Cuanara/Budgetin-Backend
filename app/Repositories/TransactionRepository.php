@@ -82,6 +82,24 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 $source === 'budget'
             );
 
+            // WISHLIST_DEPOSIT: setoran ke Wishlist masuk ke dompet Wishlist
+            if ($source === 'savings' && $data['type'] === 'income' && ! empty($data['savings_goal_id'])) {
+                $goal = SavingsGoal::ownedBy($userId)->whereKey($data['savings_goal_id'])->first();
+
+                if ($goal && $this->isWishlistSavingsGoal($goal)) {
+                    $wallet = Wallet::query()
+                        ->where('user_id', $userId)
+                        ->where('name', WishlistRepository::WISHLIST_WALLET_NAME)
+                        ->lockForUpdate()
+                        ->first()
+                        ?? Wallet::query()->create([
+                            'user_id' => $userId,
+                            'name' => WishlistRepository::WISHLIST_WALLET_NAME,
+                            'balance' => 0,
+                        ]);
+                }
+            }
+
             $data['wallet_id'] = $wallet->id;
 
             $duplicateQuery = Transaction::query()
@@ -136,7 +154,7 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                     );
                 }
 
-                if ($this->isWishlistSavingsGoal($savingsGoal)) {
+                if ($type !== 'income' && $this->isWishlistSavingsGoal($savingsGoal)) {
                     throw new TransactionException(
                         'Target tabungan Wishlist tidak dapat digunakan untuk transaksi tabungan. Gunakan fitur konfirmasi pembelian Wishlist.',
                         422
@@ -170,6 +188,10 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                     ]);
                 } elseif ($type === 'income') {
                     $savingsGoal->increment('current_amount', $amount);
+
+                    if ($this->isWishlistSavingsGoal($savingsGoal)) {
+                        $wallet->increment('balance', $amount);
+                    }
 
                     $savingsDeposit = SavingsDeposit::create([
                         'savings_goal_id' => $savingsGoal->id,
@@ -292,6 +314,25 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                     }
 
                     $savingsGoal->decrement('current_amount', $amount);
+
+                    $wallet = Wallet::query()->whereKey($transaction->wallet_id)->lockForUpdate()->first();
+
+                    if ($wallet && $wallet->name === WishlistRepository::WISHLIST_WALLET_NAME
+                        && $this->isWishlistSavingsGoal($savingsGoal)) {
+                        if ((float) $wallet->balance < $amount) {
+                            throw new TransactionException(
+                                'Transaksi tidak dapat dihapus karena saldo Wishlist sudah terpakai.',
+                                422
+                            );
+                        }
+
+                        $wallet->decrement('balance', $amount);
+
+                        // Barang yang saldonya jadi kurang boleh dinotifikasi lagi nanti
+                        \App\Models\Wishlist::where('user_id', $userId)
+                            ->where('price', '>', $wallet->balance)
+                            ->update(['sufficient_notified_at' => null]);
+                    }
                 } elseif ($savingsDeposit->type === 'withdrawal') {
                     $savingsGoal->increment('current_amount', $amount);
                 }

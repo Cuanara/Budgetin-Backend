@@ -43,16 +43,6 @@ class Transaction extends Model
         });
     }
 
-    public function getDescriptionAttribute(): ?string
-    {
-        return $this->attributes['notes'] ?? null;
-    }
-
-    public function setDescriptionAttribute(?string $value): void
-    {
-        $this->attributes['notes'] = $value;
-    }
-
     /**
      * Pemilik transaksi = pemilik wallet.
      *
