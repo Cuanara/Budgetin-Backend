@@ -32,6 +32,7 @@ class TransactionResource extends JsonResource
             'type' => $this->type,
             'amount' => $this->amount,
             'description' => $this->description,
+            'notes' => $this->notes,
             'transaction_date' => $this->transaction_date,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
