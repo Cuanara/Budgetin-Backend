@@ -18,6 +18,26 @@ class SettingController extends Controller
         private SettingService $settingService
     ) {}
 
+    #[OA\Get(
+        path: '/api/settings',
+        summary: 'Ambil pengaturan milik user login',
+        security: [['bearerAuth' => []]],
+        tags: ['Settings'],
+        responses: [
+            new OA\Response(response: 200, description: 'Berhasil, data null kalau belum ada'),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
+        ]
+    )]
+    public function index(): JsonResponse
+    {
+        $setting = $this->settingService->getForUser((string) auth()->id());
+
+        return ResponseHelper::success(
+            $setting ? new SettingResource($setting) : null,
+            'Pengaturan notifikasi berhasil diambil.'
+        );
+    }
+
     #[OA\Post(
         path: '/api/settings',
         summary: 'Buat pengaturan notifikasi',
