@@ -39,6 +39,13 @@ class NotificationController extends Controller
                 description: 'Nomor halaman',
                 schema: new OA\Schema(type: 'integer', default: 1, minimum: 1)
             ),
+            new OA\Parameter(
+                name: 'category',
+                in: 'query',
+                required: false,
+                description: 'Filter kategori notifikasi',
+                schema: new OA\Schema(type: 'string', enum: ['masa_tunda', 'saldo', 'transaksi'])
+            ),
         ],
         responses: [
             new OA\Response(
@@ -73,7 +80,11 @@ class NotificationController extends Controller
     public function index(IndexNotificationRequest $request): JsonResponse
     {
         $notifications = $this->notificationService
-            ->getUserNotifications($request->user(), (int) $request->validated('per_page', 10))
+            ->getUserNotifications(
+                $request->user(),
+                (int) $request->validated('per_page', 10),
+                $request->validated('category')
+            )
             ->through(fn (DatabaseNotification $n): array => (new NotificationResource($n))->resolve());
 
         return ResponseHelper::success($notifications, 'Notifikasi berhasil diambil');
@@ -190,7 +201,8 @@ class NotificationController extends Controller
 
         return ResponseHelper::success(['updated' => $updated], 'Semua notifikasi ditandai sudah dibaca');
     }
-        #[OA\Delete(
+
+    #[OA\Delete(
         path: '/api/notifications/{id}',
         summary: 'Hapus notifikasi',
         security: [['bearerAuth' => []]],
