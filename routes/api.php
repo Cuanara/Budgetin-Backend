@@ -52,7 +52,6 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         ->name('transactions.store');
     Route::delete('/transactions/{id}', [TransactionController::class, 'destroy'])
         ->name('transactions.destroy');
-
     // Wishlists
     Route::prefix('wishlists')->group(function () {
         Route::post('/{id}/archive', [WishlistController::class, 'archive']);
@@ -62,7 +61,7 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         Route::post('/{id}/confirm-purchase', [WishlistController::class, 'confirmPurchase'])
             ->middleware('throttle:sensitive-write');
     });
-    Route::apiResource('wishlists', WishlistController::class)->except(['update']);
+    Route::apiResource('wishlists', WishlistController::class);
 
     // Dashboard
     Route::prefix('dashboard')->group(function () {

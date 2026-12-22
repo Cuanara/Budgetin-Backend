@@ -10,6 +10,7 @@ use App\Http\Requests\Wishlist\MoveWishlistToSavingsRequest;
 use App\Http\Requests\Wishlist\StoreWishlistRequest;
 use App\Http\Requests\Wishlist\UnarchiveWishlistRequest;
 use App\Http\Resources\WishlistResource;
+use App\Http\Requests\Wishlist\UpdateWishlistRequest;
 use App\Services\WishlistService;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -154,6 +155,31 @@ class WishlistController extends Controller
             new WishlistResource($wishlist),
             'Detail wishlist berhasil diambil.'
         );
+    }
+        #[OA\Put(
+        path: '/api/wishlists/{id}',
+        summary: 'Ubah wishlist',
+        tags: ['Wishlist'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(example: ['item_name' => 'Headphone', 'price' => 1500000])
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Wishlist berhasil diubah.'),
+            new OA\Response(response: 401, description: 'Unauthenticated.'),
+            new OA\Response(response: 404, description: 'Wishlist tidak ditemukan.'),
+            new OA\Response(response: 422, description: 'Validasi gagal.'),
+        ]
+    )]
+    public function update(UpdateWishlistRequest $request, string $id): JsonResponse
+    {
+        $wishlist = $this->wishlistService->update($id, $request->validated());
+
+        return ResponseHelper::success(new WishlistResource($wishlist), 'Wishlist berhasil diubah.');
     }
 
     #[OA\Delete(

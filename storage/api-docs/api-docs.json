@@ -4009,6 +4009,55 @@
                     }
                 ]
             },
+            "put": {
+                "tags": [
+                    "Wishlist"
+                ],
+                "summary": "Ubah wishlist",
+                "operationId": "b6fecf018381ec0b13912414d5468867",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {},
+                            "example": {
+                                "item_name": "Headphone",
+                                "price": 1500000
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Wishlist berhasil diubah."
+                    },
+                    "401": {
+                        "description": "Unauthenticated."
+                    },
+                    "404": {
+                        "description": "Wishlist tidak ditemukan."
+                    },
+                    "422": {
+                        "description": "Validasi gagal."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "Wishlist"

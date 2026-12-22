@@ -141,6 +141,37 @@ class WishlistService
         });
     }
 
+    public function update(string $id, array $data): Wishlist
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $userId = (string) Auth::guard('api')->id();
+            $wallet = $this->wishlistRepository->getOrCreateWishlistWallet($userId);
+            $wishlist = $this->wishlistRepository->findByUserForUpdate($id, $userId);
+
+            if (in_array($wishlist->status, ['bought', 'cancelled'], true)) {
+                throw ValidationException::withMessages([
+                    'wishlist' => 'Wishlist yang sudah dibeli atau dibatalkan tidak dapat diubah.',
+                ]);
+            }
+
+            $priceChanged = isset($data['price']) && (float) $data['price'] !== (float) $wishlist->price;
+
+            if ($priceChanged) {
+                $wishlist->sufficient_notified_at = null;
+            }
+
+            $updated = $this->wishlistRepository->updateWishlist($wishlist, $data);
+
+            if ($priceChanged) {
+                rescue(fn () => app(NotificationTriggerService::class)->checkWishlistBalance($userId));
+            }
+
+            $updated->setAttribute('wishlist_wallet_balance', (float) $wallet->balance);
+
+            return $updated;
+        });
+    }
+
     public function delete(string $id): bool
     {
         return DB::transaction(function () use ($id) {
