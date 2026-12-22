@@ -31,11 +31,32 @@ class SettingController extends Controller
             new OA\Response(response: 201, description: 'Pengaturan berhasil dibuat'),
             new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
             new OA\Response(response: 422, description: 'Validasi gagal', content: new OA\JsonContent(ref: '#/components/schemas/ValidationErrorResponse')),
+            new OA\Response(response: 409, description: 'Pengaturan sudah ada'),
         ]
     )]
-    public function store(StoreSettingRequest $request): JsonResponse
-    {
-        $setting = $this->settingService->createForUser($request->user(), $request->validated());
+        public function store(StoreSettingRequest $request): JsonResponse
+        {
+        $existing = Setting::withTrashed()
+            ->where('user_id', $request->user()->id)
+            ->first();
+
+        // Masih aktif: tolak
+        if ($existing && ! $existing->trashed()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pengaturan sudah ada. Gunakan PUT untuk mengubahnya.',
+                'data' => ['id' => $existing->id],
+            ], 409);
+        }
+
+        if ($existing) {
+            // Pernah dihapus: hidupkan lagi dengan data baru
+            $existing->restore();
+            $existing->update($request->validated());
+            $setting = $existing;
+        } else {
+            $setting = $this->settingService->createForUser($request->user(), $request->validated());
+        }
 
         return ResponseHelper::success(
             new SettingResource($setting),
@@ -43,7 +64,6 @@ class SettingController extends Controller
             201
         );
     }
-
     #[OA\Get(
         path: '/api/settings/{id}',
         summary: 'Ambil pengaturan notifikasi',
