@@ -64,4 +64,15 @@ class NotificationService extends BaseService
     {
         return $user->unreadNotifications()->update(['read_at' => now()]);
     }
+
+    public function deleteForUser(User $user, string $id): bool
+    {
+        $notification = $user->notifications()->find($id);
+
+        if ($notification === null) {
+            return false;
+        }
+
+        return (bool) $notification->delete();
+    }
 }
