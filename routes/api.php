@@ -114,5 +114,5 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         ->middleware('throttle:export-report');
 
     // Settings
-    Route::apiResource('settings', SettingController::class)->except('index');
+    Route::apiResource('settings', SettingController::class);
 });

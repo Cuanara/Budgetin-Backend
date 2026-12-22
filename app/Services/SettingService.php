@@ -42,4 +42,8 @@ class SettingService extends BaseService
 
         return $this->settingRepository->update((string) $setting->id, ['settings' => $settings]);
     }
+    public function getForUser(string $userId): ?Setting
+    {
+        return $this->settingRepository->findByUser($userId);
+    }
 }

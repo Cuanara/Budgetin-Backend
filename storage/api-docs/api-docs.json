@@ -2290,6 +2290,33 @@
             }
         },
         "/api/settings": {
+            "get": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Ambil pengaturan milik user login",
+                "operationId": "39919ed520029d628c8b91c83fc87e06",
+                "responses": {
+                    "200": {
+                        "description": "Berhasil, data null kalau belum ada"
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
                     "Settings"

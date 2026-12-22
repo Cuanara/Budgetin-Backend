@@ -24,4 +24,8 @@ class SettingRepository extends BaseRepository implements SettingRepositoryInter
 
         return $setting->refresh();
     }
+    public function findByUser(string $userId): ?Setting
+    {
+        return Setting::where('user_id', $userId)->first();
+    }
 }
