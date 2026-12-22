@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Resources\TransactionResource;
 use App\Services\TransactionService;
+use App\Http\Requests\IndexTransactionRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -144,6 +145,8 @@ class TransactionController extends Controller
                     required: false,
                     schema: new OA\Schema(type: 'string', format: 'uuid')
                 ),
+                new OA\Parameter(name: 'type', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['income', 'expense'])),
+                new OA\Parameter(name: 'search', in: 'query', required: false, description: 'Cari di deskripsi atau nama kategori', schema: new OA\Schema(type: 'string')),
             ],
             responses: [
                 new OA\Response(
