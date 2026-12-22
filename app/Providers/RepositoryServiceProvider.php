@@ -20,6 +20,7 @@ use App\Repositories\TransactionRepository;
 use App\Repositories\UserDeviceTokenRepository;
 use App\Repositories\UserRepository;
 use App\Repositories\WishlistRepository;
+use App\Repositories\SettingRepository;
 
 use App\Repositories\Contracts\AuthRepositoryInterface;
 use App\Repositories\Contracts\BudgetRepositoryInterface;
@@ -39,6 +40,7 @@ use App\Repositories\Contracts\UserDeviceTokenRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\WishlistRepositoryInterface;
 use App\Repositories\Contracts\WalletRepositoryInterface;
+use App\Repositories\Contracts\SettingRepositoryInterface;
 
 use Illuminate\Support\ServiceProvider;
 
@@ -59,6 +61,7 @@ class RepositoryServiceProvider extends ServiceProvider
         WishlistRepositoryInterface::class => WishlistRepository::class,
         CategoryRepositoryInterface::class => CategoryRepository::class,
         WalletRepositoryInterface::class => WalletRepository::class,
+        SettingRepositoryInterface::class => SettingRepository::class,
         SubcategoryRepositoryInterface::class => SubcategoryRepository::class,
         DatabaseBackupRepositoryInterface::class => DatabaseBackupRepository::class,
         FinancialReportRepositoryInterface::class => FinancialReportRepository::class,
