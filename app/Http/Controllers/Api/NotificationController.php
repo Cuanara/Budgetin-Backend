@@ -61,6 +61,7 @@ class NotificationController extends Controller
                                 new OA\Property(property: 'per_page', type: 'integer', example: 10),
                                 new OA\Property(property: 'total', type: 'integer', example: 42),
                                 new OA\Property(property: 'last_page', type: 'integer', example: 5),
+                                new OA\Parameter(name: 'category', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['masa_tunda', 'saldo', 'transaksi'])),
                             ]
                         ),
                     ]
@@ -73,7 +74,7 @@ class NotificationController extends Controller
     public function index(IndexNotificationRequest $request): JsonResponse
     {
         $notifications = $this->notificationService
-            ->getUserNotifications($request->user(), (int) $request->validated('per_page', 10))
+            ->getUserNotifications($request->user(), (int) $request->validated('per_page', 10), $request->validated('category'))
             ->through(fn (DatabaseNotification $n): array => (new NotificationResource($n))->resolve());
 
         return ResponseHelper::success($notifications, 'Notifikasi berhasil diambil');
