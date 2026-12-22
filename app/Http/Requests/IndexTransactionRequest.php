@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use illuminate\Fooundation\Http\FormRequest;
+use Illuminate\Foundation\Http\FormRequest;
 
 class IndexTransactionRequest extends FormRequest
 {
