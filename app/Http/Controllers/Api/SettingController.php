@@ -25,37 +25,21 @@ class SettingController extends Controller
         tags: ['Settings'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(example: ['settings' => ['notifications' => ['email' => true]]])
+            content: new OA\JsonContent(example: ['settings' => ['notifications' => ['wishlist_delay_ended' => true]]])
         ),
         responses: [
             new OA\Response(response: 201, description: 'Pengaturan berhasil dibuat'),
             new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
+            new OA\Response(response: 409, description: 'Pengaturan sudah ada', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
             new OA\Response(response: 422, description: 'Validasi gagal', content: new OA\JsonContent(ref: '#/components/schemas/ValidationErrorResponse')),
-            new OA\Response(response: 409, description: 'Pengaturan sudah ada'),
         ]
     )]
-        public function store(StoreSettingRequest $request): JsonResponse
-        {
-        $existing = Setting::withTrashed()
-            ->where('user_id', $request->user()->id)
-            ->first();
+    public function store(StoreSettingRequest $request): JsonResponse
+    {
+        $setting = $this->settingService->createForUser($request->user(), $request->validated());
 
-        // Masih aktif: tolak
-        if ($existing && ! $existing->trashed()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Pengaturan sudah ada. Gunakan PUT untuk mengubahnya.',
-                'data' => ['id' => $existing->id],
-            ], 409);
-        }
-
-        if ($existing) {
-            // Pernah dihapus: hidupkan lagi dengan data baru
-            $existing->restore();
-            $existing->update($request->validated());
-            $setting = $existing;
-        } else {
-            $setting = $this->settingService->createForUser($request->user(), $request->validated());
+        if (! $setting) {
+            return ResponseHelper::error('Pengaturan sudah ada. Gunakan PUT untuk mengubahnya.', 409);
         }
 
         return ResponseHelper::success(
@@ -64,6 +48,7 @@ class SettingController extends Controller
             201
         );
     }
+
     #[OA\Get(
         path: '/api/settings/{id}',
         summary: 'Ambil pengaturan notifikasi',
@@ -99,7 +84,7 @@ class SettingController extends Controller
         ],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(example: ['settings' => ['notifications' => ['email' => false]]])
+            content: new OA\JsonContent(example: ['settings' => ['notifications' => ['wishlist_delay_ended' => false]]])
         ),
         responses: [
             new OA\Response(response: 200, description: 'Pengaturan berhasil diperbarui'),

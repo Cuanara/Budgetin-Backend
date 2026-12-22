@@ -2304,7 +2304,7 @@
                             "example": {
                                 "settings": {
                                     "notifications": {
-                                        "email": true
+                                        "wishlist_delay_ended": true
                                     }
                                 }
                             }
@@ -2325,6 +2325,16 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "Pengaturan sudah ada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "Validasi gagal",
                         "content": {
@@ -2334,9 +2344,6 @@
                                 }
                             }
                         }
-                    },
-                    "409": {
-                        "description": "Pengaturan sudah ada"
                     }
                 },
                 "security": [
@@ -2430,7 +2437,7 @@
                             "example": {
                                 "settings": {
                                     "notifications": {
-                                        "email": false
+                                        "wishlist_delay_ended": false
                                     }
                                 }
                             }
