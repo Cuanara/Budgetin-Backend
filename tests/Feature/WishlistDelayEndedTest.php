@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Notifications\WishlistDelayEnded;
+use App\Notifications\WishlistDelayReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -56,13 +57,15 @@ class WishlistDelayEndedTest extends TestCase
         Notification::assertSentTo($this->user, WishlistDelayEnded::class);
     }
 
-    public function test_tidak_mengirim_kalau_delay_until_masih_besok(): void
+    public function test_hanya_mengirim_pengingat_kalau_delay_until_masih_besok(): void
     {
-        $this->makeWishlist(['delay_until' => now('Asia/Jakarta')->addDay()->toDateString()]);
+        $w = $this->makeWishlist(['delay_until' => now('Asia/Jakarta')->addDay()->toDateString()]);
 
-        $this->artisan('notify:wishlist-delay-ended');
+        $this->artisan('notify:wishlist-delay-ended')->assertSuccessful();
 
-        Notification::assertNothingSent();
+        Notification::assertNotSentTo($this->user, WishlistDelayEnded::class);
+        Notification::assertSentTo($this->user, WishlistDelayReminder::class);
+        $this->assertSame('delayed', $w->fresh()->status);
     }
 
     public function test_mengabaikan_status_lain_dan_yang_dihapus(): void
