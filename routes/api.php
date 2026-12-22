@@ -95,6 +95,7 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         Route::get('/unread-count', [NotificationController::class, 'unreadCount']);
         Route::patch('/read-all', [NotificationController::class, 'markAllAsRead']);
         Route::patch('/{id}/read', [NotificationController::class, 'markAsRead']);
+        Route::delete('/{id}', [NotificationController::class, 'destroy']);
     });
 
     // Categories
@@ -114,5 +115,5 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         ->middleware('throttle:export-report');
 
     // Settings
-    Route::apiResource('settings', SettingController::class)->except('index');
+    Route::apiResource('settings', SettingController::class);
 });

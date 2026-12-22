@@ -25,6 +25,7 @@ class IndexNotificationRequest extends FormRequest
         return [
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
+            'category' => ['sometimes', 'string', 'in:masa_tunda,saldo,transaksi'],
         ];
     }
 
@@ -36,6 +37,7 @@ class IndexNotificationRequest extends FormRequest
             'per_page.max' => 'Jumlah data per halaman maksimal 100',
             'page.integer' => 'Halaman harus berupa angka',
             'page.min' => 'Halaman minimal 1',
+            'category.in' => 'Kategori harus masa_tunda, saldo, atau transaksi',
         ];
     }
 }

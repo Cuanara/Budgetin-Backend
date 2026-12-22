@@ -7,12 +7,19 @@ use App\Models\User;
 use App\Repositories\NotificationRepository;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /**
  * @extends BaseService<Notification>
  */
 class NotificationService extends BaseService
 {
+    private const CATEGORIES = [
+        'masa_tunda' => ['WishlistDelayEnded', 'WishlistDelayReminder'],
+        'saldo' => ['BudgetAlmostDepleted', 'BudgetRolloverReminder', 'WishlistBalanceSufficient'],
+        'transaksi' => ['TransactionSucceed'],
+    ];
+
     public function __construct(
         protected NotificationRepository $notifRepository,
     ) {
@@ -24,17 +31,26 @@ class NotificationService extends BaseService
      *
      * @return LengthAwarePaginator<int, DatabaseNotification>
      */
-    public function getUserNotifications(User $user, int $perPage = 10): LengthAwarePaginator
+    public function getUserNotifications(User $user, int $perPage = 10, ?string $category = null): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, 100));
+        $query = $user->notifications();
 
-        return $user->notifications()->paginate($perPage);
+        if ($category !== null) {
+            $types = [];
+
+            foreach (self::CATEGORIES[$category] as $name) {
+                // cocokkan nama class maupun nama pendek di kolom type
+                $types[] = "App\\Notifications\\{$name}";
+                $types[] = Str::snake($name);
+            }
+
+            $query->whereIn('type', $types);
+        }
+
+        return $query->paginate($perPage)->withQueryString();
     }
-
-    /**
-     * Tandai satu notifikasi sebagai sudah dibaca.
-     * Mengembalikan null jika notifikasi tidak ditemukan / bukan milik user.
-     */
+    
     public function markAsRead(User $user, string $id): ?DatabaseNotification
     {
         $notification = $user->notifications()->find($id);
@@ -48,20 +64,24 @@ class NotificationService extends BaseService
         return $notification;
     }
 
-    /**
-     * Hitung jumlah notifikasi yang belum dibaca.
-     */
     public function getUnreadCount(User $user): int
     {
         return $user->unreadNotifications()->count();
     }
 
-    /**
-     * Tandai semua notifikasi user sebagai sudah dibaca.
-     * Mengembalikan jumlah baris yang di-update.
-     */
     public function markAllAsRead(User $user): int
     {
         return $user->unreadNotifications()->update(['read_at' => now()]);
+    }
+
+    public function deleteForUser(User $user, string $id): bool
+    {
+        $notification = $user->notifications()->find($id);
+
+        if ($notification === null) {
+            return false;
+        }
+
+        return (bool) $notification->delete();
     }
 }
