@@ -190,4 +190,26 @@ class NotificationController extends Controller
 
         return ResponseHelper::success(['updated' => $updated], 'Semua notifikasi ditandai sudah dibaca');
     }
+        #[OA\Delete(
+        path: '/api/notifications/{id}',
+        summary: 'Hapus notifikasi',
+        security: [['bearerAuth' => []]],
+        tags: ['Notifications'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Notifikasi berhasil dihapus'),
+            new OA\Response(response: 401, description: 'Tidak terautentikasi', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
+            new OA\Response(response: 404, description: 'ID notifikasi tidak ditemukan', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
+        ]
+    )]
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        if (! $this->notificationService->deleteForUser($request->user(), $id)) {
+            return ResponseHelper::error('Notifikasi tidak ada', 404);
+        }
+
+        return ResponseHelper::success(null, 'Notifikasi berhasil dihapus');
+    }
 }
