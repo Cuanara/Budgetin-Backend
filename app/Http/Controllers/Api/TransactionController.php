@@ -6,10 +6,11 @@ use App\Exceptions\TransactionException;
 use App\Helpers\AuthContextHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Resources\TransactionResource;
 use App\Services\TransactionService;
 use App\Http\Requests\IndexTransactionRequest;
+use App\Http\Requests\StoreTransactionRequest;
+use App\Http\Requests\UpdateTransactionRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -225,6 +226,31 @@ class TransactionController extends Controller
                 );
 
                 return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+            }
+        }
+        #[OA\Put(
+            path: '/api/transactions/{id}',
+            summary: 'Ubah transaksi',
+            tags: ['Transactions'],
+            security: [['bearerAuth' => []]],
+            parameters: [
+                new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid')),
+            ],
+            requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(example: ['amount' => 150000])),
+            responses: [
+                new OA\Response(response: 200, description: 'Transaksi berhasil diubah'),
+                new OA\Response(response: 404, description: 'Transaksi tidak ditemukan'),
+                new OA\Response(response: 422, description: 'Validasi gagal atau saldo kurang'),
+            ]
+        )]
+        public function update(UpdateTransactionRequest $request, string $id): JsonResponse
+        {
+            try {
+                $transaction = $this->transactionService->updateTransaction($id, $request->validated());
+
+                return ResponseHelper::success(new TransactionResource($transaction), 'Transaksi berhasil diubah.');
+            } catch (TransactionException $e) {
+                return ResponseHelper::error($e->getMessage(), $e->getStatusCode());
             }
         }
 

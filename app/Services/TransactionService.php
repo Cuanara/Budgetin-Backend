@@ -52,6 +52,22 @@ class TransactionService extends BaseService
         return $this->transactionRepository->filterByUser($userId, $filters, $perPage);
     }
 
+    public function updateTransaction(string $transactionId, array $data): Transaction
+    {
+        $userId = AuthContextHelper::userLogin()->id();
+
+        if ($userId === null) {
+            throw new TransactionException('Unauthenticated', 401);
+        }
+
+        $transaction = $this->transactionRepository->updateWithWalletAndSavings($transactionId, $data, (string) $userId);
+
+        rescue(fn () => app(NotificationTriggerService::class)->checkBudgetUsage((string) $userId));
+        rescue(fn () => app(NotificationTriggerService::class)->checkWishlistBalance((string) $userId));
+
+        return $transaction;
+    }
+
     public function deleteTransaction(string $transactionId): bool
     {
     $userId = AuthContextHelper::userLogin()->id();

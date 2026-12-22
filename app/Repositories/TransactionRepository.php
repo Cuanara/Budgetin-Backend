@@ -91,7 +91,6 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
                 $source === 'budget'
             );
 
-            // WISHLIST_DEPOSIT: setoran ke Wishlist masuk ke dompet Wishlist
             if ($source === 'savings' && $data['type'] === 'income' && ! empty($data['savings_goal_id'])) {
                 $goal = SavingsGoal::ownedBy($userId)->whereKey($data['savings_goal_id'])->first();
 
@@ -263,6 +262,88 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
         });
     }
 
+    public function updateWithWalletAndSavings(string $transactionId, array $data, string $userId): Transaction
+    {
+        return DB::transaction(function () use ($transactionId, $data, $userId): Transaction {
+            $transaction = Transaction::query()
+                ->whereKey($transactionId)
+                ->whereIn('wallet_id', Wallet::query()->select('id')->where('user_id', $userId))
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction) {
+                throw new TransactionException('Transaksi tidak ditemukan.', 404);
+            }
+
+            if (array_key_exists('category_id', $data) && $data['category_id'] === null
+                && $transaction->source === 'budget' && $transaction->type === 'expense') {
+                throw new TransactionException('Kategori wajib diisi untuk pengeluaran.', 422);
+            }
+
+            $diff = (float) ($data['amount'] ?? $transaction->amount) - (float) $transaction->amount;
+            $delta = round($transaction->type === 'income' ? $diff : -$diff, 2);
+
+            $wallet = Wallet::query()->whereKey($transaction->wallet_id)->lockForUpdate()->firstOrFail();
+
+            if ($transaction->source === 'savings') {
+                $goal = SavingsGoal::ownedBy($userId)
+                    ->whereKey($transaction->savings_goal_id)->lockForUpdate()->first();
+                $deposit = SavingsDeposit::query()
+                    ->where('transaction_id', $transaction->id)->lockForUpdate()->first();
+
+                if (! $goal || ! $deposit) {
+                    throw new TransactionException('Data tabungan transaksi tidak ditemukan.', 422);
+                }
+
+                if ($delta != 0) {
+                    if (round((float) $goal->current_amount + $delta, 2) < 0) {
+                        throw new TransactionException('Saldo target tabungan tidak mencukupi.', 422);
+                    }
+
+                    $goal->increment('current_amount', $delta);
+
+                    if ($wallet->name === WishlistRepository::WISHLIST_WALLET_NAME
+                        && $deposit->type === 'deposit' && $this->isWishlistSavingsGoal($goal)) {
+                        if (round((float) $wallet->balance + $delta, 2) < 0) {
+                            throw new TransactionException('Saldo Wishlist sudah terpakai.', 422);
+                        }
+
+                        $wallet->increment('balance', $delta);
+
+                        if ($delta < 0) {
+                            \App\Models\Wishlist::where('user_id', $userId)
+                                ->where('price', '>', $wallet->balance)
+                                ->update(['sufficient_notified_at' => null]);
+                        }
+                    }
+
+                    $goal->refresh();
+
+                    if ($goal->target_amount > 0 && $goal->current_amount >= $goal->target_amount) {
+                        $goal->update(['status' => 'completed']);
+                    } elseif ($goal->status === 'completed') {
+                        $goal->update(['status' => 'active']);
+                    }
+                }
+
+                $deposit->update([
+                    'amount' => $data['amount'] ?? $deposit->amount,
+                    'deposit_date' => $data['transaction_date'] ?? $deposit->deposit_date,
+                    'notes' => $data['description'] ?? $data['notes'] ?? $deposit->notes,
+                ]);
+            } elseif ($delta != 0) {
+                if (round((float) $wallet->balance + $delta, 2) < 0) {
+                    throw new TransactionException('Saldo dompet tidak mencukupi.', 422);
+                }
+
+                $wallet->increment('balance', $delta);
+            }
+
+            $transaction->update($data);
+
+            return $transaction->refresh();
+        });
+    }
     /**
      * Menghapus transaksi dan mengembalikan perubahan saldo.
      */

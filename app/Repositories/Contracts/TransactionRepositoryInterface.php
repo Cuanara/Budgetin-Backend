@@ -30,4 +30,6 @@ interface TransactionRepositoryInterface extends BaseRepositoryInterface
         string $transactionId,
         string $userId
     ): bool;
+
+    public function updateWithWalletAndSavings(string $transactionId, array $data, string $userId):  \App\Models\Transaction;
 }

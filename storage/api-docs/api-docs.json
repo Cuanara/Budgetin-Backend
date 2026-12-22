@@ -3145,6 +3145,51 @@
             }
         },
         "/api/transactions/{id}": {
+            "put": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Ubah transaksi",
+                "operationId": "43fb5702f8299f2d383e663429920d7a",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {},
+                            "example": {
+                                "amount": 150000
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Transaksi berhasil diubah"
+                    },
+                    "404": {
+                        "description": "Transaksi tidak ditemukan"
+                    },
+                    "422": {
+                        "description": "Validasi gagal atau saldo kurang"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "Transactions"
