@@ -11,16 +11,24 @@ use App\Repositories\Contracts\SettingRepositoryInterface;
  */
 class SettingService extends BaseService
 {
-    public function __construct(SettingRepositoryInterface $settingRepository)
-    {
+    public function __construct(
+        protected SettingRepositoryInterface $settingRepository
+    ) {
         parent::__construct($settingRepository);
     }
 
-    public function createForUser(User $user, array $data): Setting
+    /** Mengembalikan null kalau setting aktif sudah ada. */
+    public function createForUser(User $user, array $data): ?Setting
     {
-        $data['user_id'] = $user->id;
+        $existing = $this->settingRepository->findByUserWithTrashed((string) $user->id);
 
-        return $this->repository->create($data);
+        if (! $existing) {
+            return $this->settingRepository->create($data + ['user_id' => $user->id]);
+        }
+
+        return $existing->trashed()
+            ? $this->settingRepository->restoreWithData($existing, $data)
+            : null;
     }
 
     public function updateNotifications(Setting $setting, array $data): Setting
@@ -32,6 +40,6 @@ class SettingService extends BaseService
             $data['settings']['notifications']
         );
 
-        return $this->repository->update((string) $setting->id, ['settings' => $settings]);
+        return $this->settingRepository->update((string) $setting->id, ['settings' => $settings]);
     }
 }
