@@ -1612,6 +1612,20 @@
                             "default": 1,
                             "minimum": 1
                         }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Filter kategori notifikasi",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "masa_tunda",
+                                "saldo",
+                                "transaksi"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -2882,6 +2896,27 @@
                         "schema": {
                             "type": "string",
                             "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari di deskripsi atau nama kategori",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
                         }
                     }
                 ],

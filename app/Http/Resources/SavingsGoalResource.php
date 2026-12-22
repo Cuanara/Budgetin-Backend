@@ -24,6 +24,10 @@ class SavingsGoalResource extends JsonResource
             'target_amount' => $this->target_amount,
             'current_amount' => $this->current_amount,
             'status' => $this->status,
+            'is_wishlist' => strtolower(trim((string) $this->name)) === 'wishlist'
+                || ($this->relationLoaded('wishlists')
+                    ? $this->wishlists->isNotEmpty()
+                    : $this->wishlists()->exists()),
             'wishlists' => WishlistResource::collection($this->whenLoaded('wishlists')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

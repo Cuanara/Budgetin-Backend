@@ -28,6 +28,15 @@ class TransactionRepository extends BaseRepository implements TransactionReposit
      */
     public function paginateByUser(string $userId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
+        if (! empty($filters['search'])) {
+        $keyword = '%'.addcslashes($filters['search'], '%_\\').'%';
+
+        $query->where(function ($q) use ($keyword) {
+            $q->where('description', 'like', $keyword)
+                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $keyword));
+        });
+    }
+    
         return $this->filterByUser($userId, $filters, $perPage);
     }
 
