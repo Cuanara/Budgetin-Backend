@@ -2289,6 +2289,264 @@
                 ]
             }
         },
+        "/api/settings": {
+            "post": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Buat pengaturan notifikasi",
+                "operationId": "5387cb89603507d0535590359d12ef1f",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {},
+                            "example": {
+                                "settings": {
+                                    "notifications": {
+                                        "email": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pengaturan berhasil dibuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Pengaturan sudah ada"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/settings/{id}": {
+            "get": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Ambil pengaturan notifikasi",
+                "operationId": "680b5d4953236aa1630ecc00acb65579",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pengaturan berhasil diambil"
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Akses ditolak",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Ubah pengaturan notifikasi",
+                "operationId": "d70d9cc5381431c301f12c536297d332",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {},
+                            "example": {
+                                "settings": {
+                                    "notifications": {
+                                        "email": false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pengaturan berhasil diperbarui"
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Akses ditolak",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Hapus pengaturan",
+                "operationId": "3593850b3fae0c2fae848e0a55eeaaf8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pengaturan berhasil dihapus"
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Akses ditolak",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/categories/{category}/subcategories": {
             "get": {
                 "tags": [
@@ -2503,11 +2761,13 @@
                     {
                         "name": "per_page",
                         "in": "query",
-                        "description": "Jumlah item per halaman (default 20)",
+                        "description": "Jumlah item per halaman (default 20, minimal 1, maksimal 100)",
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 20
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
                         }
                     },
                     {
@@ -2831,67 +3091,6 @@
                 ]
             }
         },
-        "/api/users/avatar": {
-            "delete": {
-                "tags": [
-                    "User"
-                ],
-                "summary": "Menghapus avatar profil user",
-                "description": "Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.",
-                "operationId": "a8a9b6c848eff614ff7933925a1887a8",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID user pemilik avatar",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "example": "01a1fdd4-b997-73bf-b43b-5cafcd4279df"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Avatar berhasil dihapus",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Avatar profil berhasil dihapus."
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Belum login atau token tidak valid"
-                    },
-                    "403": {
-                        "description": "Akun tidak sesuai dengan yang login"
-                    },
-                    "500": {
-                        "description": "Terjadi kesalahan pada server"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
         "/api/users/{id}": {
             "put": {
                 "tags": [
@@ -3136,6 +3335,67 @@
                     },
                     "422": {
                         "description": "Validasi gagal"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/users/avatar": {
+            "delete": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Menghapus avatar profil user",
+                "description": "Menghapus avatar profil user yang sedang login dan mengosongkan data avatar di database.",
+                "operationId": "a8a9b6c848eff614ff7933925a1887a8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID user pemilik avatar",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "01a1fdd4-b997-73bf-b43b-5cafcd4279df"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Avatar berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Avatar profil berhasil dihapus."
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum login atau token tidak valid"
+                    },
+                    "403": {
+                        "description": "Akun tidak sesuai dengan yang login"
                     },
                     "500": {
                         "description": "Terjadi kesalahan pada server"
@@ -3990,6 +4250,10 @@
         {
             "name": "Savings Goals",
             "description": "Savings Goals"
+        },
+        {
+            "name": "Settings",
+            "description": "Settings"
         },
         {
             "name": "Subcategories",
