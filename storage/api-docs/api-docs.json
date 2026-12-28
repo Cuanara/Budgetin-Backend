@@ -401,13 +401,14 @@
                 }
             }
         },
-        "/api/reset-password": {
+        "/api/verify-reset-otp": {
             "post": {
                 "tags": [
                     "Auth"
                 ],
-                "summary": "Reset password menggunakan OTP",
-                "operationId": "0a6624b616e4ba5a310a61d9f7418c35",
+                "summary": "Verifikasi OTP reset password sebelum mengisi password baru",
+                "description": "Memvalidasi kode OTP 6 digit di tahap pertama. Jika valid, OTP dihapus dan mengembalikan reset_token sekali pakai (berlaku 10 menit) untuk dipakai di POST /api/reset-password.",
+                "operationId": "55a558bd735ad456e7497d9cb5c6d3ca",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -415,9 +416,7 @@
                             "schema": {
                                 "required": [
                                     "email",
-                                    "otp",
-                                    "password",
-                                    "password_confirmation"
+                                    "otp"
                                 ],
                                 "properties": {
                                     "email": {
@@ -428,16 +427,105 @@
                                     "otp": {
                                         "type": "string",
                                         "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kode OTP valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Kode OTP valid. Silakan masukkan password baru."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "reset_token": {
+                                                    "type": "string",
+                                                    "example": "a1b2c3..."
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "example": 600
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Email tidak terdaftar"
+                    },
+                    "422": {
+                        "description": "OTP salah atau kedaluwarsa"
+                    },
+                    "429": {
+                        "description": "Terlalu banyak percobaan OTP"
+                    },
+                    "500": {
+                        "description": "Terjadi kesalahan pada server"
+                    }
+                }
+            }
+        },
+        "/api/reset-password": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Reset password menggunakan reset_token (atau OTP)",
+                "description": "Gunakan reset_token hasil dari POST /api/verify-reset-otp. Field otp masih diterima untuk kompatibilitas mundur.",
+                "operationId": "0a6624b616e4ba5a310a61d9f7418c35",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "user@example.com"
+                                    },
+                                    "reset_token": {
+                                        "type": "string",
+                                        "example": "a1b2c3...",
+                                        "nullable": true
+                                    },
+                                    "otp": {
+                                        "type": "string",
+                                        "example": "123456",
+                                        "nullable": true
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "passwordbaru123"
+                                        "example": "PasswordBaru123!"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "passwordbaru123"
+                                        "example": "PasswordBaru123!"
                                     }
                                 },
                                 "type": "object"
@@ -453,7 +541,7 @@
                         "description": "Email atau OTP tidak ditemukan"
                     },
                     "422": {
-                        "description": "OTP salah atau kedaluwarsa / validasi gagal"
+                        "description": "Token/OTP salah atau kedaluwarsa / validasi password gagal"
                     },
                     "429": {
                         "description": "Terlalu banyak percobaan OTP"

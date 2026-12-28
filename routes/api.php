@@ -23,6 +23,7 @@ Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('thr
 Route::post('resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:otp-resend');
 
 Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:forgot-password');
+Route::post('verify-reset-otp', [AuthController::class, 'verifyResetOtp'])->middleware('throttle:otp-verify');
 Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-password');
 Route::post('refresh', [AuthController::class, 'refresh'])->middleware('throttle:sensitive-write');
 

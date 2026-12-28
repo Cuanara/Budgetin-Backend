@@ -13,6 +13,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResendOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Http\Requests\Auth\VerifyResetOtpRequest;
 use App\Http\Resources\TokenResource;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
@@ -366,25 +367,96 @@ class AuthController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/reset-password',
-        summary: 'Reset password menggunakan OTP',
+        path: '/api/verify-reset-otp',
+        summary: 'Verifikasi OTP reset password sebelum mengisi password baru',
+        description: 'Memvalidasi kode OTP 6 digit di tahap pertama. Jika valid, OTP dihapus dan mengembalikan reset_token sekali pakai (berlaku 10 menit) untuk dipakai di POST /api/reset-password.',
         tags: ['Auth'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['email', 'otp', 'password', 'password_confirmation'],
+                required: ['email', 'otp'],
                 properties: [
                     new OA\Property(property: 'email', type: 'string', format: 'email', example: 'user@example.com'),
                     new OA\Property(property: 'otp', type: 'string', example: '123456'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'passwordbaru123'),
-                    new OA\Property(property: 'password_confirmation', type: 'string', format: 'password', example: 'passwordbaru123'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Kode OTP valid',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'status', type: 'string', example: 'success'),
+                        new OA\Property(property: 'message', type: 'string', example: 'Kode OTP valid. Silakan masukkan password baru.'),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(property: 'reset_token', type: 'string', example: 'a1b2c3...'),
+                                new OA\Property(property: 'expires_in', type: 'integer', example: 600),
+                            ]
+                        ),
+                    ]
+                )
+            ),
+            new OA\Response(response: 404, description: 'Email tidak terdaftar'),
+            new OA\Response(response: 422, description: 'OTP salah atau kedaluwarsa'),
+            new OA\Response(response: 429, description: 'Terlalu banyak percobaan OTP'),
+            new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
+        ]
+    )]
+    public function verifyResetOtp(VerifyResetOtpRequest $request): JsonResponse
+    {
+        try {
+            $resetToken = $this->authService->verifyPasswordResetOtp(
+                $request->validated('email'),
+                $request->validated('otp')
+            );
+
+            return ResponseHelper::success(
+                [
+                    'reset_token' => $resetToken,
+                    'expires_in' => (int) config('otp.expires_in', 10) * 60,
+                ],
+                'Kode OTP valid. Silakan masukkan password baru.'
+            );
+        } catch (AuthException $e) {
+            return ResponseHelper::error(
+                $e->getMessage(),
+                $e->getStatusCode()
+            );
+        } catch (\Throwable $e) {
+            Log::error('Error saat verifikasi OTP reset password: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return ResponseHelper::error('Terjadi kesalahan pada server', 500);
+        }
+    }
+
+    #[OA\Post(
+        path: '/api/reset-password',
+        summary: 'Reset password menggunakan reset_token (atau OTP)',
+        description: 'Gunakan reset_token hasil dari POST /api/verify-reset-otp. Field otp masih diterima untuk kompatibilitas mundur.',
+        tags: ['Auth'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['email', 'password', 'password_confirmation'],
+                properties: [
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'user@example.com'),
+                    new OA\Property(property: 'reset_token', type: 'string', nullable: true, example: 'a1b2c3...'),
+                    new OA\Property(property: 'otp', type: 'string', nullable: true, example: '123456'),
+                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'PasswordBaru123!'),
+                    new OA\Property(property: 'password_confirmation', type: 'string', format: 'password', example: 'PasswordBaru123!'),
                 ]
             )
         ),
         responses: [
             new OA\Response(response: 200, description: 'Password berhasil direset'),
             new OA\Response(response: 404, description: 'Email atau OTP tidak ditemukan'),
-            new OA\Response(response: 422, description: 'OTP salah atau kedaluwarsa / validasi gagal'),
+            new OA\Response(response: 422, description: 'Token/OTP salah atau kedaluwarsa / validasi password gagal'),
             new OA\Response(response: 429, description: 'Terlalu banyak percobaan OTP'),
             new OA\Response(response: 500, description: 'Terjadi kesalahan pada server'),
         ]
@@ -395,7 +467,8 @@ class AuthController extends Controller
             $this->authService->resetPassword(
                 $request->validated('email'),
                 $request->validated('otp'),
-                $request->validated('password')
+                $request->validated('password'),
+                $request->validated('reset_token')
             );
 
             return ResponseHelper::success(
