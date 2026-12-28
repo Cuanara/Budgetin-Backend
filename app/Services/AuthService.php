@@ -11,6 +11,7 @@ use App\Repositories\Contracts\EmailVerificationRepositoryInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -310,12 +311,74 @@ class AuthService extends BaseService
         );
     }
 
-    public function resetPassword(string $email, string $otp, string $password): void
+    public function verifyPasswordResetOtp(string $email, string $otp): string
     {
-        $user = $this->authRepository->findByEmail(Str::lower($email));
+        $normalizedEmail = Str::lower($email);
+        $user = $this->authRepository->findByEmail($normalizedEmail);
 
         if ($user === null) {
             throw new AuthException('Email tidak terdaftar', 404);
+        }
+
+        [$status, $remaining] = $this->emailVerificationRepository->verifyPasswordResetOtp($user, $otp);
+
+        match ($status) {
+            'ok' => null,
+            'expired' => throw new AuthException('Kode OTP sudah kedaluwarsa. Silakan minta kode baru.', 422),
+            'too_many_attempts' => throw new AuthException('Terlalu banyak percobaan. Silakan minta kode baru.', 429),
+            'invalid' => throw new AuthException("Kode OTP salah. Sisa percobaan: {$remaining}.", 422),
+            default => throw new AuthException('Kode OTP tidak ditemukan. Silakan minta kode baru.', 422),
+        };
+
+        $this->emailVerificationRepository->deletePasswordResetOtp($user);
+
+        $plainResetToken = Str::random(64);
+        $ttlMinutes = (int) config('otp.expires_in', 10);
+
+        Cache::put(
+            $this->passwordResetTokenCacheKey($normalizedEmail),
+            hash('sha256', $plainResetToken),
+            now()->addMinutes($ttlMinutes)
+        );
+
+        return $plainResetToken;
+    }
+
+    public function resetPassword(
+        string $email,
+        ?string $otp,
+        string $password,
+        ?string $resetToken = null
+    ): void {
+        $normalizedEmail = Str::lower($email);
+        $user = $this->authRepository->findByEmail($normalizedEmail);
+
+        if ($user === null) {
+            throw new AuthException('Email tidak terdaftar', 404);
+        }
+
+        if ($resetToken !== null && $resetToken !== '') {
+            $cacheKey = $this->passwordResetTokenCacheKey($normalizedEmail);
+            $storedHash = Cache::get($cacheKey);
+
+            if (! is_string($storedHash) || ! hash_equals($storedHash, hash('sha256', $resetToken))) {
+                throw new AuthException('Token reset password tidak valid atau sudah kedaluwarsa. Silakan verifikasi ulang kode OTP.', 422);
+            }
+
+            DB::transaction(function () use ($user, $password, $cacheKey): void {
+                $user->forceFill([
+                    'password' => $password,
+                ])->save();
+
+                Cache::forget($cacheKey);
+                $this->authRepository->revokeAllRefreshTokens((string) $user->id);
+            });
+
+            return;
+        }
+
+        if ($otp === null || $otp === '') {
+            throw new AuthException('Token reset password atau kode OTP wajib diisi.', 422);
         }
 
         [$status, $remaining] = DB::transaction(function () use ($user, $otp, $password): array {
@@ -343,5 +406,10 @@ class AuthService extends BaseService
             'invalid' => throw new AuthException("Kode OTP salah. Sisa percobaan: {$remaining}.", 422),
             default => throw new AuthException('Kode OTP tidak ditemukan. Silakan minta kode baru.', 422),
         };
+    }
+
+    private function passwordResetTokenCacheKey(string $normalizedEmail): string
+    {
+        return 'password_reset_token:'.hash('sha256', $normalizedEmail);
     }
 }
